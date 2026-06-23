@@ -9,6 +9,7 @@ import { EffectEditingSkill } from "./library/effect-editing.skill";
 import { ProjectSettingsSkill } from "./library/project-settings.skill";
 import { AnimationEditingSkill } from "./library/animation-editing.skill";
 import { CompositionSkill } from "./library/composition.skill";
+import { TextPresetSkill } from "./library/text-preset.skill";
 
 @Module({
   providers: [
@@ -22,6 +23,7 @@ import { CompositionSkill } from "./library/composition.skill";
     ProjectSettingsSkill,
     AnimationEditingSkill,
     CompositionSkill,
+    TextPresetSkill,
   ],
   exports: [SkillRegistryService],
 })

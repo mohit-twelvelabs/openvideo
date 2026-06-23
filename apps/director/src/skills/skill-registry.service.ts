@@ -10,6 +10,7 @@ import { EffectEditingSkill } from "./library/effect-editing.skill";
 import { ProjectSettingsSkill } from "./library/project-settings.skill";
 import { AnimationEditingSkill } from "./library/animation-editing.skill";
 import { CompositionSkill } from "./library/composition.skill";
+import { TextPresetSkill } from "./library/text-preset.skill";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -29,6 +30,7 @@ export class SkillRegistryService implements OnModuleInit {
     private projectSettings: ProjectSettingsSkill,
     private animationEditing: AnimationEditingSkill,
     private composition: CompositionSkill,
+    private textPreset: TextPresetSkill,
   ) {
     this.register(this.cinematic);
     this.register(this.autoCaption);
@@ -39,6 +41,7 @@ export class SkillRegistryService implements OnModuleInit {
     this.register(this.projectSettings);
     this.register(this.animationEditing);
     this.register(this.composition);
+    this.register(this.textPreset);
   }
 
   onModuleInit() {
