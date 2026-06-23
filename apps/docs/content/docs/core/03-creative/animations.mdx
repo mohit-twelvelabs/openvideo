@@ -31,13 +31,56 @@ Both categories can be active on the same clip at the same time.
 ```ts
 interface Animation {
   id: string;        // Unique identifier
-  type: string;      // Animation type name
+  type: string;      // Animation type name (preset key or "keyframes" / "stagger")
   duration: number;  // Duration in microseconds
   delay?: number;    // Delay before start (microseconds)
   easing?: string;   // Easing function name
   iterCount?: number; // Iterations (default: 1, Infinity = loop)
-  params?: object;   // Type-specific parameters
+  params?: object;   // Type-specific parameters / Keyframe stops
 }
+```
+
+### Adding Animations
+
+Animations are stored on a clip under its `animations` property. You can add them to a clip using the DX Layer or by executing a direct command:
+
+#### Using DX Layer
+
+```ts
+import { core } from "@openvideo/core";
+
+core.clip.update(clipId, {
+  animations: [
+    {
+      id: "fade-in",
+      type: "fadeIn",
+      duration: 1_000_000,
+    },
+  ],
+});
+```
+
+#### Using Direct Command API
+
+```ts
+import { core, nanoid } from "@openvideo/core";
+
+core.execute({
+  id: nanoid(),
+  type: "clip.update",
+  payload: {
+    id: clipId,
+    updates: {
+      animations: [
+        {
+          id: "fade-in",
+          type: "fadeIn",
+          duration: 1_000_000,
+        },
+      ],
+    },
+  },
+});
 ```
 
 ---
@@ -112,17 +155,96 @@ core.clip.update(clipId, {
 
 ### All Property Presets
 
-| Preset      | Description                           | Params                  |
-| ----------- | ------------------------------------- | ----------------------- |
-| `fadeIn`    | Opacity 0 → 1                         | —                       |
-| `fadeOut`   | Opacity 1 → 0                         | —                       |
-| `zoomIn`    | Scale 0 → 1                           | —                       |
-| `zoomOut`   | Scale 1 → 0                           | —                       |
-| `blurIn`    | Blur clears as clip enters            | —                       |
-| `blurOut`   | Blur increases as clip exits          | —                       |
-| `slideIn`   | Enter from edge                       | `direction`, `distance` |
-| `slideOut`  | Exit to edge                          | `direction`, `distance` |
-| `pulse`     | Scale pulses (looping)                | —                       |
+OpenVideo Core comes with a rich set of built-in property presets. Below is the list of available presets that can be applied to any clip (or specifically to caption clips):
+
+#### Basic Entries & Exits
+
+| Preset | Description |
+| :--- | :--- |
+| `fadeIn` / `fadeOut` | Opacity 0 ↔ 1 |
+| `zoomIn` / `zoomOut` | Scale 0 ↔ 1, Opacity 0 ↔ 1 |
+| `slideIn` / `slideOut` | Position X displacement slide ↔ normal |
+| `blurIn` / `blurOut` | Blur 20 ↔ 0 |
+| `motionBlurIn` / `motionBlurOut` | Motion blur 40 ↔ 0 |
+| `pulse` | Looping scale pulse |
+
+#### Cinematic & Advanced Motion (Entries/Exits)
+
+| Preset | Description |
+| :--- | :--- |
+| `blurSlideLeftIn` / `blurSlideLeftOut` | Blur slide along horizontal axis |
+| `blurSlideRightIn` / `blurSlideRightOut` | Blur slide along horizontal axis (right) |
+| `blurSlideRightStrongIn` / `blurSlideRightStrongOut` | Strong horizontal blur slide displacement |
+| `wobbleZoomIn` / `wobbleZoomOut` | Zoom with rotational wobble |
+| `spinZoomIn` / `spinZoomOut` | Zoom with spin |
+| `cinematicZoomSlideIn` / `cinematicZoomSlideOut` | Zoom and translate along X axis |
+| `elasticTwistIn` / `elasticTwistOut` | Twist rotation with elastic zoom bounce |
+| `spinFadeIn` / `spinFadeOut` | Spin rotation with fading opacity |
+| `flashZoomIn` / `flashZoomOut` | Zoom with brightness overlay flash |
+| `tiltSlideRightIn` / `tiltSlideRightOut` | Slide with angle tilt |
+| `tiltZoomIn` / `tiltZoomOut` | Zoom with angle tilt |
+| `glitchSlideIn` / `glitchSlideOut` | Glitchy slide translate displacement |
+| `dropBlurIn` / `dropBlurOut` | Falling vertically with blur |
+| `fallZoomIn` / `fallZoomOut` | Falling vertically with zoom scaling |
+| `zoomSpinIn` / `zoomSpinOut` | Spinning zoom scale |
+| `dramaticSpinSlideIn` / `dramaticSpinSlideOut` | High displacement spin and slide translate |
+| `slideRotateIn` / `slideRotateOut` | Translate and rotate |
+| `slideBlurIn` / `slideBlurOut` | Translate and blur |
+| `zoomRotateIn` / `zoomRotateOut` | Zoom scale and rotate |
+| `zoomBlurIn` / `zoomBlurOut` | Zoom scale and blur |
+| `slideZoomIn` / `slideZoomOut` | Slide translate and zoom scale |
+| `verticalBlurIn` / `verticalBlurOut` | Vertical slide translate and blur |
+| `rotateBlurIn` / `rotateBlurOut` | Rotation and blur |
+| `cinematicSlideZoomBlurIn` / `cinematicSlideZoomBlurOut` | Cinematic combination of slide, zoom, and blur |
+| `brightnessZoomIn` / `brightnessZoomOut` | Brightness shift and zoom scale |
+| `brightnessSlideIn` / `brightnessSlideOut` | Brightness shift and slide translate |
+| `tiltZoomBlurIn` / `tiltZoomBlurOut` | Angle tilt, zoom, and blur |
+| `dropRotateIn` / `dropRotateOut` | Vertical translate drop and rotate |
+| `spiralIn` / `spiralOut` | Spiral zoom and rotation |
+| `flashSlideIn` / `flashSlideOut` | Brightness flash and slide translate |
+| `heavyCinematicIn` / `heavyCinematicOut` | Cinematic zoom slide with rotate and blur |
+| `diagonalSlideRotateIn` / `diagonalSlideRotateOut` | Translate diagonally with rotation |
+| `diagonalBlurZoomIn` / `diagonalBlurZoomOut` | Translate diagonally with blur and zoom |
+| `rotateBrightnessIn` / `rotateBrightnessOut` | Rotation and brightness adjust |
+| `zoomBrightnessBlurIn` / `zoomBrightnessBlurOut` | Zoom, brightness adjustments, and blur |
+| `slideUpRotateZoomIn` / `slideUpRotateZoomOut` | Slide up from bottom with rotation and zoom |
+| `fallBlurRotateIn` / `fallBlurRotateOut` | Falling from top with blur and rotation |
+| `sideStretchZoomIn` / `sideStretchZoomOut` | Translate sideways with stretch zoom scale |
+| `darkSlideBlurIn` / `darkSlideBlurOut` | Low brightness slide translate with blur |
+| `liftZoomRotateIn` / `liftZoomRotateOut` | Lift up vertically with zoom and rotation |
+| `overexposedZoomIn` / `overexposedZoomOut` | Highlight/brightness overexposure and zoom |
+| `pushDownZoomBlurIn` / `pushDownZoomBlurOut` | Push down vertically with zoom and blur |
+| `twistSlideBrightnessIn` / `twistSlideBrightnessOut` | Twist rotation, translate slide, and brightness |
+| `collapseRotateZoomIn` / `collapseRotateZoomOut` | Collapse rotate and zoom scaling |
+| `ultraCinematicIn` / `ultraCinematicOut` | High quality combo of scale, blur, angle, and translation offsets |
+
+#### Caption Specific Presets
+
+These are tailored specifically for caption overlays:
+
+| Preset | Description |
+| :--- | :--- |
+| `popCaption` | Bounces scale slightly on reveal |
+| `bounceCaption` | Bounces vertically while stretching scale |
+| `scaleCaption` | Basic scale up from 0 |
+| `scaleMidCaption` | Soft scale up from 0.8 |
+| `scaleDownCaption` | Scale down from 1.2 to normal |
+| `fadeCaption` | Basic opacity fade in |
+| `slideLeftCaption` / `slideRightCaption` | Horizontal slides |
+| `slideUpCaption` / `slideDownCaption` | Vertical slides |
+
+#### Looping / Combo Animations
+
+These combinations mirror the edges to create seamless looping or middle-state clips (they set mirroring options):
+
+| Preset | Description |
+| :--- | :--- |
+| `comboZoom1` / `comboZoom2` | Repeating/continuous zoom scale adjustments |
+| `comboPendulum1` / `comboPendulum2` | Horizontal sway with pendulum rotation and blur |
+| `comboRightDistort` / `comboLeftDistort` | Distorted scale zoom with rotation and blur adjustments |
+| `comboWobble` | Rotational wobble with blur and translate offsets |
+| `comboSpinningTop1` / `comboSpinningTop2` | High rotation spin combos |
+| `comboSwayIn` / `comboSwayOut` / `comboBounce1` | Large motion sways and bounces |
 
 ---
 
@@ -390,28 +512,50 @@ core.clip.update(clipId, {
 
 ## Text-Specific Animations
 
-### GSAP Stagger
+### GSAP Stagger Presets
 
-Character-by-character text reveals using GSAP:
+OpenVideo Core leverages GSAP stagger animations to animate character and word clips dynamically.
+
+To use these presets, define the preset name in the animation's `type` field:
 
 ```ts
 core.clip.update(textClipId, {
   animations: [{
     id: "text-reveal",
-    type: "stagger",
+    type: "charSlideUp", // Apply character slide up stagger
     duration: 2_000_000,
-    easing: "easeOutBack",
-    params: {
-      from: "start",  // "start" | "center" | "edges" | "random"
-      amount: 0.5,    // Total stagger spread as fraction of duration
-      y: 50,          // Characters start 50px below final position
-      opacity: 0,     // Characters start invisible
-    },
   }],
 });
 ```
 
-Stagger animations decompose the text into individual characters, so they are only available on `Text` and `Caption` clip types.
+#### Available Stagger Presets
+
+| Preset | Stagger Type | Animation Description |
+| :--- | :--- | :--- |
+| `charFade` | Character | Characters fade in and settle |
+| `charSlideUp` | Character | Characters slide up from below while fading in |
+| `charTypewriter` | Character | Typewriter effect (immediate reveal character-by-character) |
+| `appearByWord` | Word | Words appear sequentially |
+| `fadeByWord` | Word | Words fade in sequentially |
+| `slideByWord` | Word | Words slide horizontally and fade in |
+| `slideMaskWord` | Word | Words slide in through a clip mask |
+| `popByWord` | Word | Words scale up and bounce |
+| `scaleFadeByWord` | Word | Words scale up and fade in |
+| `bounceByWord` | Word | Words bounce vertically |
+| `rotateByWord` | Word | Words rotate into place |
+| `fadeRotateByWord` | Word | Words rotate 90 degrees and fade in |
+| `skewByWord` | Word | Words skew along X-axis on reveal |
+| `waveByWord` | Word | Words wave vertically in a sequence |
+| `blurByWord` | Word | Words fade in with blur reduction |
+| `dropSoftByWord` | Word | Words stretch vertically and drop down |
+| `elasticPopByWord` | Word | Words pop in with elastic bounce |
+| `flipUpByWord` | Word | Words flip up with skew adjustments |
+| `spinByWord` | Word | Words spin and scale into view |
+| `stretchByWord` | Word | Words stretch horizontally and settle |
+| `revealZoomByWord` | Word | Words zoom out to normal scale |
+| `floatWaveByWord` | Word | Words float up sequentially |
+
+Stagger animations decompose the text into individual characters or words, so they are only available on `Text` and `Caption` clip types.
 
 ---
 

@@ -31,10 +31,12 @@ In Core, the recommended way to add media is using the `core.clip` utility, whic
 const image = await core.clip.add({
   type: "Image",
   src: "photo.jpg",
-  left: 100,
-  top: 100,
-  width: 800,
-  height: 600,
+  transform: {
+    x: 100,
+    y: 100,
+    width: 800,
+    height: 600,
+  },
   display: { from: 0, to: 5_000_000 }, // 5 seconds
 });
 ```
@@ -46,10 +48,12 @@ const image = await core.clip.add({
 const video = await core.clip.add({
   type: "Video",
   src: "clip.mp4",
-  left: 0,
-  top: 0,
-  width: 1920,
-  height: 1080,
+  transform: {
+    x: 0,
+    y: 0,
+    width: 1920,
+    height: 1080,
+  },
   display: { from: 5_000_000, to: 15_000_000 }, // 5 to 15 seconds
 });
 ```
@@ -60,11 +64,13 @@ const video = await core.clip.add({
 const text = await core.clip.add({
   type: "Text",
   text: "Hello OpenVideo",
-  left: 960,
-  top: 540,
+  transform: {
+    x: 960,
+    y: 540,
+  },
   style: {
     fontSize: 48,
-    fill: "#ffffff",
+    color: "#ffffff",
   },
   display: { from: 0, to: 10_000_000 },
 });

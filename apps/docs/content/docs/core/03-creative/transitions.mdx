@@ -218,10 +218,18 @@ core.clip.update(transitionId, {
 
 ```ts
 // Remove a single transition
-core.clip.remove([transitionId]);
+core.execute({
+  id: nanoid(),
+  type: "clip.remove",
+  payload: { ids: [transitionId] },
+});
 
 // Remove multiple transitions
-core.clip.remove(["trans-1", "trans-2"]);
+core.execute({
+  id: nanoid(),
+  type: "clip.remove",
+  payload: { ids: ["trans-1", "trans-2"] },
+});
 ```
 
 ### Finding Transitions
@@ -290,10 +298,32 @@ core.execute({
 
 ## Custom Transitions
 
-Register your own GLSL transition shaders:
+To add a custom transition to OpenVideo, you must perform a two-step registration:
+
+1. **Register the Transition Definition** in `@openvideo/core` so that the state engine and AI agents recognize the transition key and parameters.
+2. **Register the Custom Transition Shader** in `@openvideo/engine-pixi` to compile the GLSL fragment code used during rendering.
+
+### Step 1: Register Transition Definition in Core
 
 ```ts
-import { registerCustomTransition } from "@openvideo/core";
+import { registerTransition } from "@openvideo/core";
+
+registerTransition({
+  key: "diagonalWipe",
+  name: "Diagonal Wipe",
+  description: "A customized diagonal wipe transition that reveals the next clip along a sloped edge.",
+  category: "wipe",
+  defaultParams: {
+    direction: 1.0,
+  },
+  supportedProviders: ["engine-pixi"],
+});
+```
+
+### Step 2: Register Transition Shader in Pixi Engine
+
+```ts
+import { registerCustomTransition } from "@openvideo/engine-pixi";
 
 registerCustomTransition("diagonalWipe", {
   label: "Diagonal Wipe",
@@ -310,7 +340,7 @@ registerCustomTransition("diagonalWipe", {
 });
 ```
 
-### GlTransition Interface
+### GlTransition Interface (Renderer)
 
 ```ts
 interface GlTransition {

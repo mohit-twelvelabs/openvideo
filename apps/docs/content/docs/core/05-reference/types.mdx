@@ -92,9 +92,10 @@ interface IScaleState {
 interface ITrack {
   id: string;
   name: string;
-  clips: string[]; // Clip IDs (references clips registry)
-  locked?: boolean; // Prevent editing
-  hidden?: boolean; // Hide from view
+  type: string;
+  clipIds: string[]; // Clip IDs (references clips registry)
+  accepts?: string[];
+  static?: boolean;
 }
 ```
 
@@ -111,24 +112,44 @@ interface IBaseClip {
   name: string;
   timing: IClipTiming;
   transform: IClipTransform;
+  display?: IDisplay;
+  trim?: ITrim;
+  duration?: number;
+  playbackRate?: number;
   src?: string;
   text?: string;
-  style?: IBaseClipStyle;
   locked?: boolean;
+  textCase?: "none" | "uppercase" | "lowercase";
+  verticalAlign?: "top" | "center" | "bottom";
   metadata?: Record<string, any>;
 }
 
-type ClipType = "Video" | "Audio" | "Image" | "Text" | "Transition" | "Caption" | "Effect";
+type ClipType =
+  | "Video"
+  | "Audio"
+  | "Image"
+  | "Text"
+  | "Transition"
+  | "Caption"
+  | "Effect"
+  | "Shape";
 ```
 
 ### IClipTiming
 
 ```ts
+interface IFade {
+  duration: number; // ms
+  curve?: "linear" | "ease-in" | "ease-out" | "ease-in-out";
+}
+
 interface IClipTiming {
   display: IDisplay; // When on timeline
   trim: ITrim; // Which part of source
   duration: number; // Total duration (µs)
   playbackRate: number; // Speed multiplier
+  fadeIn?: IFade;
+  fadeOut?: IFade;
 }
 
 interface IDisplay {
@@ -168,16 +189,19 @@ interface IFlip {
 interface IVideoClip extends IBaseClip {
   type: "Video";
   src: string;
+  style?: IBaseClipStyle;
 }
 
 interface IAudioClip extends IBaseClip {
   type: "Audio";
   src: string;
+  style?: IBaseClipStyle;
 }
 
 interface IImageClip extends IBaseClip {
   type: "Image";
   src: string;
+  style?: IBaseClipStyle;
 }
 
 interface ITextClip extends IBaseClip {
@@ -189,8 +213,28 @@ interface ITextClip extends IBaseClip {
 interface ICaptionClip extends IBaseClip {
   type: "Caption";
   text: string;
-  words?: ICaptionWord[];
-  style?: ICaptionStyle;
+  mediaId: string;
+  wordsPerLine: "single" | "multiple";
+  caption: {
+    words: ICaptionWord[];
+    colors?: ICaptionColors;
+    preserveKeywordColor?: boolean; // Deprecated
+    positioning?: {
+      videoWidth?: number;
+      videoHeight?: number;
+      bottomOffset?: number;
+    };
+    wordAnimation?: ICaptionWordAnimation;
+  };
+  style: ICaptionStyle;
+}
+
+type ShapeType = "rectangle";
+
+interface IShapeClip extends IBaseClip {
+  type: "Shape";
+  shapeType: ShapeType;
+  style: IShapeStyle;
 }
 
 type AnyClip =
@@ -200,7 +244,8 @@ type AnyClip =
   | ITextClip
   | ICaptionClip
   | ITransitionClip
-  | IEffectClip;
+  | IEffectClip
+  | IShapeClip;
 ```
 
 ## Command Types
@@ -248,62 +293,141 @@ interface HistoryEntry {
 ### Caption & Text Styles
 
 ```ts
-interface IBaseClipStyle {
-  fontSize?: number;
-  fontFamily?: string;
-  fontWeight?: string;
-  color?: string;
-  backgroundColor?: string;
-  textAlign?: "left" | "center" | "right";
-  padding?: number;
-  borderRadius?: number;
-  textShadow?: string;
+interface IClipStroke {
+  color: string;
+  width: number;
+  join?: "miter" | "round" | "bevel";
+  cap?: "butt" | "round" | "square";
+  miterLimit?: number;
 }
 
-interface ICaptionStyle extends IBaseClipStyle {
-  activeColor?: string; // For karaoke-style
-  wordSpacing?: number;
-  lineHeight?: number;
+interface IClipShadow {
+  color?: string;
+  alpha?: number;
+  blur?: number;
+  offsetX?: number;
+  offsetY?: number;
 }
+
+interface IBaseClipStyle {
+  borderRadius?: number;
+  stroke?: IClipStroke;
+  shadow?: IClipShadow;
+}
+
+interface ITextStyle extends IBaseClipStyle {
+  fontSize?: number;
+  fontFamily?: string;
+  fontWeight?: string | number;
+  fontStyle?: string;
+  color?: string;
+  align?: "left" | "center" | "right";
+  fontUrl?: string;
+  wordWrap?: boolean;
+  wordWrapWidth?: number;
+  lineHeight?: number;
+  letterSpacing?: number;
+  textCase?: "none" | "uppercase" | "lowercase" | "title";
+  verticalAlign?: "top" | "center" | "bottom";
+}
+
+interface ICaptionStyle extends ITextStyle {}
 
 interface ICaptionWord {
   text: string;
-  startTime: number;
-  endTime: number;
+  from: number;
+  to: number;
+  isKeyWord?: boolean;
+  paragraphIndex?: number;
+}
+
+interface ICaptionColors {
+  active?: ICaptionWordStyle | null;
+  future?: ICaptionWordStyle | null;
+  keyword?: {
+    color?: string;
+    preserveAfterSpoken?: boolean;
+  } | null;
+}
+
+interface ICaptionWordStyle {
+  color?: string;
+  border?: {
+    color?: string;
+    width?: number;
+  };
+  background?: string;
+}
+
+interface ICaptionWordAnimation {
+  type: "scale" | "opacity";
+  application: "none" | "active" | "keyword";
+  value: number;
+  mode?: "static" | "dynamic";
 }
 ```
 
-### Effect Styles
+### Shape Styles
 
 ```ts
-interface IEffectStyle {
-  blur?: number;
-  brightness?: number;
-  contrast?: number;
-  saturation?: number;
-  hue?: number;
-  sepia?: number;
-  grayscale?: number;
+interface IShapeStyle extends IBaseClipStyle {
+  fill?: string;
+  fillOpacity?: number;
+  stroke?: IClipStroke;
+  borderRadius?: number;
+  sides?: number;
+  innerRadius?: number;
+  points?: number[];
 }
 ```
 
 ## Animation Types
 
-### Keyframes
+### Keyframe Animations
 
 ```ts
-interface IKeyframe<T> {
-  time: number; // Time in microseconds
-  value: T; // Value at this time
-  easing?: IEasing; // Easing function
+interface AnimationKeyframeStop {
+  x?: number;
+  y?: number;
+  scale?: number;
+  scaleX?: number;
+  scaleY?: number;
+  opacity?: number;
+  angle?: number;
+  blur?: number;
+  brightness?: number;
+  mirror?: number;
+  motionBlur?: number;
+  width?: number;
+  height?: number;
+  easing?: string;
+  [key: string]: any;
 }
 
-type IEasing = "linear" | "easeIn" | "easeOut" | "easeInOut" | "bounce" | "elastic";
-
-interface IKeyframeTrack<T> {
-  property: string; // e.g., "transform.x"
-  keyframes: IKeyframe<T>[];
+interface AnimationKeyframeData {
+  [stop: string]: AnimationKeyframeStop;
 }
+
+interface AnimationPresetDefaultOptions {
+  easing: string;
+  iterCount: number | typeof Infinity;
+}
+
+interface AnimationPresetConfig {
+  label: string;
+  type: "keyframes";
+  defaultOptions: AnimationPresetDefaultOptions;
+  keyframes: AnimationKeyframeData;
+}
+
+interface GsapPresetConfig {
+  label: string;
+  type: "stagger";
+  defaultOptions: AnimationPresetDefaultOptions;
+  params: Record<string, any>;
+}
+
+type PresetConfig = AnimationPresetConfig | GsapPresetConfig;
 ```
 
 ## Config Types
