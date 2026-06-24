@@ -28,6 +28,7 @@ function addNewTrack(this: Timeline, payload: IDropInfo) {
     type: currentTrack.type,
     accepts: currentTrack.accepts,
     muted: currentTrack.muted || false,
+    ...(currentTrack.config && { config: currentTrack.config }),
   };
 
   const secondaryIds = flatten(
@@ -62,6 +63,7 @@ function addNewTrack(this: Timeline, payload: IDropInfo) {
       accepts: currentSecondaryTrack.accepts,
       tempIndex: index,
       muted: currentSecondaryTrack.muted || false,
+      ...(currentSecondaryTrack.config && { config: currentSecondaryTrack.config }),
     };
     newTracks.push(newTrack);
   });
@@ -122,6 +124,11 @@ function onTrackItemsMoved(this: Timeline, payload: IDropInfo) {
 
     const nextTrackId = primaryPositions.trackId;
     const nextTrack = updatedTracks.find((track) => track.id === nextTrackId);
+    const sourceTrack = this.tracks.find((track) => track.id === trackId);
+
+    if (nextTrack && !nextTrack.config && sourceTrack?.config) {
+      nextTrack.config = sourceTrack.config;
+    }
 
     nextTrack?.clipIds.push(...Object.keys(positions));
 
@@ -139,6 +146,7 @@ function onTrackItemsMoved(this: Timeline, payload: IDropInfo) {
 
     if (isSecondaryOverlapped && target) {
       const accepts = this.getItemAccepts(target.type);
+      const sourceSecondaryTrack = this.tracks.find((track) => track.id === trackId);
       const newTrack: ITimelineTrack & { tempIndex: number } = {
         id: nanoid(),
         clipIds: ids,
@@ -147,6 +155,7 @@ function onTrackItemsMoved(this: Timeline, payload: IDropInfo) {
         accepts: accepts,
         tempIndex: index,
         muted: false,
+        ...(sourceSecondaryTrack?.config && { config: sourceSecondaryTrack.config }),
       };
       newTracks.push(newTrack);
     } else {

@@ -7,11 +7,13 @@ import {
 } from "@openvideo/engine-pixi";
 import { useStudioStore } from "@/stores/studio-store";
 import { useProjectStore } from "@/stores/project-store";
-import { core } from "@/lib/project";
+import { core, projectStore } from "@/lib/project";
+import { useStore } from "zustand";
 import { editorFont } from "./constants";
 import { CUSTOM_TRANSITIONS } from "./transition-custom";
 import { CUSTOM_EFFECTS } from "./effect-custom";
 import { useStudioContextMenu, StudioContextMenuProvider } from "./studio-canvas-context-menu";
+import { useResolvedColor } from "@/hooks/use-resolved-color";
 
 const STUDIO_CONFIG = {
   fps: 30,
@@ -28,11 +30,15 @@ interface CanvasPanelProps {
  * Manages the Studio instance, canvas rendering, and responsive layout updates.
  */
 export function CanvasPanel({ onReady }: CanvasPanelProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const studioRef = useRef<Studio | null>(null);
   const onReadyRef = useRef(onReady);
   const { setStudio } = useStudioStore();
   const { canvasSize } = useProjectStore();
+
+  const explicitBgColor = useStore(projectStore, (s) => s.settings.backgroundColor);
+  const resolvedCardColor = useResolvedColor(containerRef, "--card", "#1D1816");
 
   // Keep onReady ref up to date
   useEffect(() => {
@@ -52,6 +58,13 @@ export function CanvasPanel({ onReady }: CanvasPanelProps) {
     });
   }, [canvasSize]);
 
+  // Handle backdrop (outside area) color changes based on theme
+  useEffect(() => {
+    if (studioRef.current) {
+      studioRef.current.setBackgroundColor(resolvedCardColor);
+    }
+  }, [resolvedCardColor]);
+
   // Setup Studio and ResizeObserver (only once on mount)
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -60,7 +73,8 @@ export function CanvasPanel({ onReady }: CanvasPanelProps) {
     studioRef.current = new Studio({
       ...canvasSize,
       ...STUDIO_CONFIG,
-      backgroundColor: "#111111",
+      backgroundColor: resolvedCardColor,
+      artboardColor: "#000000",
       canvas: canvasRef.current,
       core: core,
       previewScale: 0.75,
@@ -156,7 +170,10 @@ export function CanvasPanel({ onReady }: CanvasPanelProps) {
 
   return (
     <StudioContextMenuProvider state={contextMenuState} onClose={closeContextMenu}>
-      <div className="h-full w-full flex flex-col min-h-0 min-w-0 bg-card rounded-sm relative">
+      <div
+        ref={containerRef}
+        className="h-full w-full flex flex-col min-h-0 min-w-0 bg-card rounded-sm relative"
+      >
         <canvas
           ref={canvasRef}
           style={{

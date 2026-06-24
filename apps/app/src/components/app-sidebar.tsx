@@ -17,18 +17,18 @@ import { Button } from "./ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
-  IconLogout,
-  IconMoon,
-  IconSun,
-  IconFolder,
-  IconUsers,
-  IconPlayerPlay,
-  IconTrash,
-  IconSelector,
-  IconPlus,
-  IconBrandDiscord,
-  IconBell,
-} from "@tabler/icons-react";
+  RiNotification3Line,
+  RiArrowUpDownLine,
+  RiDiscordLine,
+  RiFolderLine,
+  RiMoonLine,
+  RiPlayLine,
+  RiAddLine,
+  RiLogoutBoxLine,
+  RiSunLine,
+  RiDeleteBinLine,
+  RiGroupLine,
+} from "@remixicon/react";
 import { useTheme } from "next-themes";
 import { useRouter, usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -64,10 +64,10 @@ export function AppSidebar() {
   };
 
   const navItems = [
-    { id: "my-files", label: "My Files", icon: IconFolder, href: "/spaces" },
-    { id: "shared", label: "Shared with me", icon: IconUsers, href: "/shared" },
-    { id: "apps", label: "Apps", icon: IconPlayerPlay, href: "/apps" },
-    { id: "trash", label: "Trash", icon: IconTrash, href: "/trash" },
+    { id: "my-files", label: "My Files", icon: RiFolderLine, href: "/spaces" },
+    { id: "shared", label: "Shared with me", icon: RiGroupLine, href: "/shared" },
+    { id: "apps", label: "Apps", icon: RiPlayLine, href: "/apps" },
+    { id: "trash", label: "Trash", icon: RiDeleteBinLine, href: "/trash" },
   ];
   console.log({ session });
 
@@ -88,7 +88,7 @@ export function AppSidebar() {
                         src={session?.user?.image || ""}
                         alt={session?.user?.name || ""}
                       />
-                      <AvatarFallback className="rounded-lg bg-orange-300 text-primary-foreground">
+                      <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">
                         {session?.user?.name?.charAt(0).toUpperCase() ||
                           session?.user?.email?.charAt(0).toUpperCase() ||
                           "U"}
@@ -102,7 +102,7 @@ export function AppSidebar() {
                         {session?.user?.email}
                       </span>
                     </div>
-                    <IconSelector className="ml-auto" />
+                    <RiArrowUpDownLine className="ml-auto" />
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
@@ -125,15 +125,15 @@ export function AppSidebar() {
                     <DropdownMenuItem onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
                       <span>Theme</span>
                       {theme === "dark" ? (
-                        <IconMoon className="ml-auto size-4" />
+                        <RiMoonLine className="ml-auto size-4" />
                       ) : (
-                        <IconSun className="ml-auto size-4" />
+                        <RiSunLine className="ml-auto size-4" />
                       )}
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut}>
-                    <IconLogout className="mr-2 size-4" />
+                    <RiLogoutBoxLine className="mr-2 size-4" />
                     Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -148,7 +148,7 @@ export function AppSidebar() {
             }}
             className="w-full my-0.5"
           >
-            <IconPlus className="mr-2" />
+            <RiAddLine className="mr-2" />
             Create New File
           </Button>
         </SidebarHeader>
@@ -182,7 +182,7 @@ export function AppSidebar() {
               <Popover>
                 <PopoverTrigger asChild>
                   <SidebarMenuButton className="px-4" tooltip="Notifications">
-                    <IconBell />
+                    <RiNotification3Line />
 
                     <span>Notifications</span>
                   </SidebarMenuButton>
@@ -203,7 +203,7 @@ export function AppSidebar() {
                   rel="noopener noreferrer"
                   onClick={handleMobileClose}
                 >
-                  <IconBrandDiscord />
+                  <RiDiscordLine />
                   <span>Discord</span>
                 </Link>
               </SidebarMenuButton>

@@ -3,7 +3,7 @@ title: Command Catalog
 description: Reference for all built-in commands in OpenVideo Core.
 ---
 
-Complete reference of built-in commands organized by category.
+Complete reference of the 18 built-in commands registered in OpenVideo Core, organized by category.
 
 ## Playback Commands
 
@@ -11,15 +11,7 @@ Complete reference of built-in commands organized by category.
 
 Move the playhead to a specific time.
 
-```ts
-{
-  id: string;
-  type: "playback.seek";
-  payload: {
-    time: number; // Target time in microseconds
-  }
-}
-```
+- **Payload Type**: `number` (Direct microsecond time)
 
 **Example:**
 
@@ -27,65 +19,49 @@ Move the playhead to a specific time.
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time: 5_000_000 }, // 5 seconds
+  payload: 5_000_000, // Seek to 5 seconds
 });
 ```
 
-### `playback.play`
+### `playback.setIsPlaying`
 
-Start playback from current position.
+Toggle playback on or off.
 
-```ts
-{
-  id: string;
-  type: "playback.play";
-  payload: {
-  }
-}
-```
+- **Payload Type**: `boolean` (`true` to play, `false` to pause)
 
-### `playback.pause`
-
-Pause playback.
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "playback.pause";
-  payload: {
-  }
-}
+// Play
+core.execute({
+  id: nanoid(),
+  type: "playback.setIsPlaying",
+  payload: true,
+});
+
+// Pause
+core.execute({
+  id: nanoid(),
+  type: "playback.setIsPlaying",
+  payload: false,
+});
 ```
 
-### `playback.toggle`
-
-Toggle between play and pause.
-
-```ts
-{
-  id: string;
-  type: "playback.toggle";
-  payload: {
-  }
-}
-```
+---
 
 ## Clip Commands
 
 ### `clip.add`
 
-Add a clip to a track.
+Add a clip to a track. If no track ID is specified, the engine will automatically resolve or create a target track.
 
-```ts
-{
-  id: string;
-  type: "clip.add";
-  payload: {
-    trackId: string;
+- **Payload Structure**:
+  ```ts
+  interface Payload {
     clip: AnyClip;
+    trackId?: string;
   }
-}
-```
+  ```
 
 **Example:**
 
@@ -98,7 +74,7 @@ core.execute({
     clip: {
       id: nanoid(),
       type: "Video",
-      src: "./video.mp4",
+      name: "Video clip",
       timing: {
         display: { from: 0, to: 10_000_000 },
         trim: { from: 0, to: 10_000_000 },
@@ -114,50 +90,7 @@ core.execute({
         zIndex: 0,
         opacity: 1,
       },
-    },
-  },
-});
-```
-
-### `clip.remove`
-
-Remove a clip from the timeline.
-
-```ts
-{
-  id: string;
-  type: "clip.remove";
-  payload: {
-    clipId: string;
-  }
-}
-```
-
-### `clip.move`
-
-Move a clip to a new time position.
-
-```ts
-{
-  id: string;
-  type: "clip.move";
-  payload: {
-    clipId: string;
-    timing: Partial<IClipTiming>;
-  }
-}
-```
-
-**Example:**
-
-```ts
-core.execute({
-  id: nanoid(),
-  type: "clip.move",
-  payload: {
-    clipId: "clip_123",
-    timing: {
-      display: { from: 5_000_000, to: 15_000_000 },
+      src: "https://example.com/video.mp4",
     },
   },
 });
@@ -165,70 +98,120 @@ core.execute({
 
 ### `clip.update`
 
-Update clip properties.
+Update properties of one or more clips. Core automatically deep-merges nested objects (like `style`, `caption`, `timing`, and `transform`).
+
+- **Payload Structure**:
+  ```ts
+  type Payload =
+    | { id: string; updates: Partial<AnyClip> }
+    | { id: string; updates: Partial<AnyClip> }[];
+  ```
+
+**Example (Single Clip):**
 
 ```ts
-{
-  id: string;
-  type: "clip.update";
+core.execute({
+  id: nanoid(),
+  type: "clip.update",
   payload: {
-    id: string;
-    // Any clip properties to update
-    transform?: Partial<IClipTransform>;
-    timing?: Partial<IClipTiming>;
-    style?: Partial<IBaseClipStyle>;
-    text?: string;
-    // ... etc
-  };
-}
+    id: "clip_123",
+    updates: {
+      transform: { opacity: 0.8 },
+      timing: { display: { from: 1_000_000, to: 9_000_000 } },
+    },
+  },
+});
 ```
 
-### `clip.moveToTrack`
-
-Move a clip between tracks.
+**Example (Multiple Clips):**
 
 ```ts
-{
-  id: string;
-  type: "clip.moveToTrack";
-  payload: {
-    clipId: string;
-    fromTrackId: string;
-    toTrackId: string;
+core.execute({
+  id: nanoid(),
+  type: "clip.update",
+  payload: [
+    { id: "clip_1", updates: { transform: { opacity: 0.5 } } },
+    { id: "clip_2", updates: { transform: { opacity: 0.5 } } },
+  ],
+});
+```
+
+### `clip.remove`
+
+Remove one or more clips from the timeline.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
   }
-}
+  ```
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "clip.remove",
+  payload: { ids: ["clip_123", "clip_456"] },
+});
 ```
 
 ### `clip.split`
 
-Split a clip at a specific time.
+Split a clip into two at a specific relative timeline position, creating a second clip segment.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    id: string;
+    time: number; // Split playhead position in microseconds
+  }
+  ```
+
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "clip.split";
+core.execute({
+  id: nanoid(),
+  type: "clip.split",
   payload: {
-    clipId: string;
-    time: number; // Split time (microseconds)
-  }
-}
+    id: "clip_123",
+    time: 5_000_000, // Split at 5s playhead
+  },
+});
 ```
+
+### `clip.duplicate`
+
+Clone one or more clips. Duplicated clips are given new IDs and placed on copy tracks.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
+  }
+  ```
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "clip.duplicate",
+  payload: { ids: ["clip_123"] },
+});
+```
+
+---
 
 ## Track Commands
 
 ### `track.add`
 
-Add a new track.
+Add a new track layer to the timeline stack.
 
-```ts
-{
-  id: string;
-  type: "track.add";
-  payload: {
-    track: ITrack;
-  }
-}
-```
+- **Payload Type**: `Partial<ITrack>`
 
 **Example:**
 
@@ -237,329 +220,365 @@ core.execute({
   id: nanoid(),
   type: "track.add",
   payload: {
-    track: {
-      id: "overlay-track",
-      name: "Overlays",
-      clips: [],
-    },
+    id: "track_overlay",
+    name: "Overlays",
+    type: "Image",
   },
 });
 ```
 
 ### `track.remove`
 
-Remove a track and all its clips.
+Remove a track and automatically delete all clips associated with it.
 
-```ts
-{
-  id: string;
-  type: "track.remove";
-  payload: {
-    trackId: string;
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    id: string;
   }
-}
-```
-
-### `track.reorder`
-
-Change track order.
-
-```ts
-{
-  id: string;
-  type: "track.reorder";
-  payload: {
-    trackId: string;
-    newIndex: number;
-  }
-}
-```
-
-## Project Commands
-
-### `project.updateSettings`
-
-Update project settings.
-
-```ts
-{
-  id: string;
-  type: "project.updateSettings";
-  payload: {
-    settings: Partial<IProjectSettings>;
-  }
-}
-```
-
-### `project.setDuration`
-
-Set project duration.
-
-```ts
-{
-  id: string;
-  type: "project.setDuration";
-  payload: {
-    duration: number; // Microseconds
-  }
-}
-```
-
-## Selection Commands
-
-### `selection.select`
-
-Select clips.
-
-```ts
-{
-  id: string;
-  type: "selection.select";
-  payload: {
-    ids: string | string[];
-    multi?: boolean;  // Add to existing selection
-  };
-}
-```
-
-### `selection.deselect`
-
-Deselect clips.
-
-```ts
-{
-  id: string;
-  type: "selection.deselect";
-  payload: {
-    ids?: string | string[];  // Omit to deselect all
-  };
-}
-```
-
-## Animation Commands
-
-### `clip.addKeyframes`
-
-Add animation keyframes to a clip property.
-
-```ts
-{
-  id: string;
-  type: "clip.addKeyframes";
-  payload: {
-    clipId: string;
-    property: string;      // e.g., "transform.x", "transform.opacity"
-    keyframes: IKeyframe[];
-  };
-}
-```
+  ```
 
 **Example:**
 
 ```ts
 core.execute({
   id: nanoid(),
-  type: "clip.addKeyframes",
+  type: "track.remove",
+  payload: { id: "track_overlay" },
+});
+```
+
+### `track.move`
+
+Reorder tracks in the timeline stack.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    id: string;
+    newIndex: number;
+  }
+  ```
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "track.move",
+  payload: { id: "track_overlay", newIndex: 1 },
+});
+```
+
+### `track.set`
+
+Replace the entire timeline tracks array directly.
+
+- **Payload Type**: `ITrack[]`
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "track.set",
+  payload: [
+    { id: "track_1", name: "Main Track", type: "Video", clipIds: ["clip_1"] },
+    { id: "track_2", name: "Music Track", type: "Audio", clipIds: ["clip_2"] },
+  ],
+});
+```
+
+---
+
+## Project Commands
+
+### `project.updateSettings`
+
+Update overall project parameters like width, height, fps, and duration.
+
+- **Payload Type**: `Partial<IProjectSettings>`
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "project.updateSettings",
   payload: {
-    clipId: "clip_123",
-    property: "transform.x",
-    keyframes: [
-      { time: 0, value: 0, easing: "easeOut" },
-      { time: 1_000_000, value: 100, easing: "linear" },
-    ],
+    width: 1280,
+    height: 720,
+    fps: 60,
   },
 });
 ```
 
-### `clip.removeKeyframes`
+### `project.select`
 
-Remove keyframes from a property.
+Set or add clips to the current selection array.
 
-```ts
-{
-  id: string;
-  type: "clip.removeKeyframes";
-  payload: {
-    clipId: string;
-    property: string;
-    times?: number[];  // Specific times to remove, omit for all
-  };
-}
-```
-
-## Effect Commands
-
-### `effect.add`
-
-Add an effect to a clip.
-
-```ts
-{
-  id: string;
-  type: "effect.add";
-  payload: {
-    clipId: string;
-    effect: IEffectClip;
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
+    multi?: boolean; // If true, appends to the selection rather than overriding it
   }
-}
-```
+  ```
 
-### `effect.remove`
-
-Remove an effect from a clip.
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "effect.remove";
+core.execute({
+  id: nanoid(),
+  type: "project.select",
   payload: {
-    clipId: string;
-    effectId: string;
-  }
-}
+    ids: ["clip_123"],
+    multi: true,
+  },
+});
 ```
 
-### `effect.update`
+### `project.deselect`
 
-Update effect parameters.
+Deselect specific clip IDs, or clear the entire selection.
+
+- **Payload Type**: `string[] | undefined` (Pass `undefined` or omit payload to deselect all clips)
+
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "effect.update";
-  payload: {
-    clipId: string;
-    effectId: string;
-    params: Record<string, any>;
-  }
-}
+// Deselect specific clips
+core.execute({
+  id: nanoid(),
+  type: "project.deselect",
+  payload: ["clip_123"],
+});
+
+// Clear selection
+core.execute({
+  id: nanoid(),
+  type: "project.deselect",
+});
 ```
 
-## Transition Commands
+### `project.reset`
 
-### `transition.add`
+Reset the entire project workspace state, loading a complete project setup.
 
-Add a transition between clips.
+- **Payload Type**: `IProject`
+
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "transition.add";
+core.execute({
+  id: nanoid(),
+  type: "project.reset",
   payload: {
-    trackId: string;
-    between: [string, string]; // Clip IDs
-    type: "fade" | "slide" | "wipe" | "dissolve";
-    duration: number; // Microseconds
-  }
-}
+    settings: { width: 1920, height: 1080, fps: 30, duration: 30_000_000 },
+    tracks: [],
+    clips: {},
+  },
+});
 ```
 
-### `transition.remove`
-
-Remove a transition.
-
-```ts
-{
-  id: string;
-  type: "transition.remove";
-  payload: {
-    transitionId: string;
-  }
-}
-```
+---
 
 ## Caption Commands
 
-### `caption.add`
+### `caption.setStyle`
 
-Add a caption clip.
+Update layout and styling properties for one or more captions.
 
-```ts
-{
-  id: string;
-  type: "caption.add";
-  payload: {
-    trackId: string;
-    caption: ICaptionClip;
-  }
-}
-```
-
-### `caption.updateStyle`
-
-Update caption styling.
-
-```ts
-{
-  id: string;
-  type: "caption.updateStyle";
-  payload: {
-    clipId: string;
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
     style: Partial<ICaptionStyle>;
   }
-}
-```
+  ```
 
-### `caption.syncToAudio`
-
-Auto-sync captions to audio timing.
+**Example:**
 
 ```ts
-{
-  id: string;
-  type: "caption.syncToAudio";
+core.execute({
+  id: nanoid(),
+  type: "caption.setStyle",
   payload: {
-    captionClipId: string;
-    audioClipId: string;
-    words: ICaptionWord[];
-  };
-}
+    ids: ["caption_1"],
+    style: {
+      fontFamily: "Outfit",
+      fontSize: 54,
+      color: "#ffcc00",
+      align: "center",
+    },
+  },
+});
 ```
+
+### `caption.setColors`
+
+Update dynamic colors (active spoken, upcoming, or keywords) for karaoke styling.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
+    colors: Partial<ICaptionColors>;
+  }
+  ```
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "caption.setColors",
+  payload: {
+    ids: ["caption_1"],
+    colors: {
+      active: {
+        color: "#00ff00",
+        background: "rgba(0,0,0,0.4)",
+      },
+      keyword: {
+        color: "#ff00ff",
+        preserveAfterSpoken: true,
+      },
+    },
+  },
+});
+```
+
+### `caption.setVerticalPosition`
+
+Reposition caption text overlays to standard vertical slots (`top`, `center`, `bottom`) calculated based on canvas dimensions.
+
+- **Payload Structure**:
+  ```ts
+  interface Payload {
+    ids: string[];
+    position: "top" | "center" | "bottom";
+    videoHeight: number;
+    padding?: number; // Optional padding offset from canvas edges (default: 80)
+  }
+  ```
+
+**Example:**
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "caption.setVerticalPosition",
+  payload: {
+    ids: ["caption_1"],
+    position: "bottom",
+    videoHeight: 1080,
+    padding: 100,
+  },
+});
+```
+
+---
+
+## Managing Animations, Transitions, & Effects
+
+OpenVideo Core does **not** register unique standalone commands for animations, transitions, or effects. Instead, they are represented as standard data fields inside clip definitions and are managed using standard clip commands:
+
+### Adding keyframe animations or effects
+
+To apply animations or effects, pass them to `clip.update` under the `animations` and `effects` array properties of a clip:
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "clip.update",
+  payload: {
+    id: "clip_123",
+    updates: {
+      animations: [
+        {
+          id: nanoid(),
+          type: "keyframes",
+          duration: 1_000_000,
+          params: {
+            "0%": { x: 0, scale: 0.8 },
+            "100%": { x: 100, scale: 1 },
+          },
+        },
+      ],
+      effects: [
+        {
+          id: nanoid(),
+          key: "grayscale",
+          startTime: 0,
+          duration: 5_000_000,
+        },
+      ],
+    },
+  },
+});
+```
+
+### Creating transitions between clips
+
+Transitions are represented as clips of type `"Transition"`. To create a transition between two clips, add it via `clip.add`:
+
+```ts
+core.execute({
+  id: nanoid(),
+  type: "clip.add",
+  payload: {
+    trackId: "video-main",
+    clip: {
+      id: nanoid(),
+      type: "Transition",
+      name: "Cross Dissolve",
+      transitionKey: "fade",
+      fromClipId: "clip_1",
+      toClipId: "clip_2",
+      timing: {
+        display: { from: 4_500_000, to: 5_500_000 },
+        trim: { from: 0, to: 1_000_000 },
+        duration: 1_000_000,
+        playbackRate: 1,
+      },
+      transform: { x: 0, y: 0, width: 1920, height: 1080, angle: 0, zIndex: 10, opacity: 1 },
+    },
+  },
+});
+```
+
+---
 
 ## Batch Operations
 
-All commands can be executed individually or batched:
+Group multiple commands into a single execution. This guarantees they will be undone/redone as a single item in history and triggers only a single store change notification:
 
 ```ts
-// Individual execution
-core.execute(cmd1);
-core.execute(cmd2);
-
-// Batch execution (single undo point)
 core.batch([cmd1, cmd2, cmd3]);
 ```
 
 ## Command Metadata
 
-All commands support optional metadata:
+All commands support optional metadata objects to attribute edits:
 
 ```ts
-{
+core.execute({
   id: nanoid(),
-  type: "clip.add",
+  type: "clip.update",
   payload: { ... },
   meta: {
-    source: "user",      // "user" | "agent" | "system"
+    source: "agent", // "user" | "agent" | "system"
     timestamp: Date.now(),
-    userId: "user_123",
+    userId: "agent_gemini",
   },
-}
+});
 ```
 
-## Command Validation
-
-Commands are validated before execution:
-
-| Error             | Cause                             |
-| ----------------- | --------------------------------- |
-| `Clip not found`  | Invalid clipId in payload         |
-| `Track not found` | Invalid trackId in payload        |
-| `Invalid timing`  | display.from > display.to         |
-| `Track is locked` | Attempting to modify locked track |
-| `Clip is locked`  | Attempting to modify locked clip  |
+---
 
 ## Next Steps
 
-- **[Custom Commands](../04-advanced/custom-commands)** - Create your own commands
-- **[Commands Concept](../01-concepts/commands)** - How commands work
-- **[Patches](../04-advanced/patches)** - Understanding state changes
+- **[TypeScript Types](./types)** - Full TypeScript reference
+- **[Command API Concept](../01-concepts/commands)** - How the command architecture works
+- **[Patches Concept](../04-advanced/patches)** - Understanding state changes

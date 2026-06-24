@@ -15,7 +15,9 @@ When the user asks to add or edit basic clips or adjust properties (opacity, fil
 
 ### 1. Adding Clips
 
-Use the `clip.add` command to add a new clip to the timeline. You only need to provide the minimal required payload. The backend will automatically generate the unique ID, apply default sizing, and manage the tracks for you.
+Use the `clip.add` command to add a **new** clip to the timeline. The user MUST be EXPLICIT (e.g., using terms like "from my library", "from my catalog", "add/import asset [name]", "insert file from library") in order for you to add clips from their assets library/catalog.
+
+> **Note on ID Referencing**: If you refer to this new clip in other commands in the same plan (such as adding a transition or using `track.set`), pre-specify a unique `id` (e.g., `"clip_myimage123"`) inside the `clip` object of the `clip.add` command so you can refer to it.
 
 **Example: Adding a Text Clip**
 
@@ -100,6 +102,31 @@ Use the `clip.update` command to modify an existing clip. First, use `get_projec
   }
 }
 ```
+
+**Example: Centering a Clip on the Canvas**
+
+To center a clip, set its `x` and `y` to the canvas center minus half the clip's dimensions. For a 1080x1920 canvas with center at (540, 960) and a clip with width=200, height=100:
+
+```json
+{
+  "type": "command",
+  "description": "Centering the clip on canvas",
+  "command": {
+    "type": "clip.update",
+    "payload": {
+      "id": "clip_abc123",
+      "updates": {
+        "transform": {
+          "x": 440,
+          "y": 910
+        }
+      }
+    }
+  }
+}
+```
+
+> Center formula: `x = canvasCenterX - width/2`, `y = canvasCenterY - height/2`
 
 **Example: Changing Text Content and Style**
 
@@ -206,13 +233,50 @@ Use the `track.remove` command to delete an entire track by its ID. This will au
 
 > ⚠️ Tracks with `static: true` cannot be auto-removed by the system during clip cleanup. You can still explicitly remove them with `track.remove`.
 
+### 5. Moving Clips between Tracks / Setting Tracks
+
+If you need to move a clip from one track to another, or merge/reorganize tracks, you must use the `track.set` command. The payload is the entire updated `tracks` array containing all tracks with their respective `clipIds`.
+
+**Example: Moving a clip to another track / merging tracks**
+
+If you have two tracks:
+- Track A (`track_1`) with clip `clip_A`
+- Track B (`track_2`) with clip `clip_B` (non-overlapping)
+
+And the user wants to merge them or put `clip_B` on Track A:
+
+```json
+{
+  "type": "command",
+  "description": "Moving clip_B to Track A and removing the empty Track B",
+  "command": {
+    "type": "track.set",
+    "payload": [
+      {
+        "id": "track_1",
+        "name": "Text Track",
+        "type": "text",
+        "clipIds": ["clip_A", "clip_B"],
+        "accepts": ["text", "caption"]
+      }
+    ]
+  }
+}
+```
+
+> ⚠️ Note: When moving a clip to another track, make sure to:
+> 1. Check for overlapping display timings between all clips on the target track to avoid collisions.
+> 2. Ensure the target track's `accepts` array or `type` is compatible with the clip's type.
+> 3. Update the `clipIds` arrays of both the source and destination tracks.
+> 4. If a track becomes empty, you should omit it from the `track.set` payload (unless it has `static: true`), which effectively removes it.
+
 ### Important Properties Reference
 
 - `type`: Must be `"Text"`, `"Image"`, `"Video"`, or `"Audio"`.
 - `text`: The string content (only for Text clips).
 - `src`: The media URL (only for Image, Video, Audio).
 - `transform`: Coordinates, size, rotation, opacity, and layering.
-  - `x` / `y`: Position in pixels. 1920x1080 is the default canvas resolution. Center is (960, 540).
+  - `x` / `y`: Position in pixels (reference point; the clip's visual center will be at `x + width/2`, `y + height/2`). 1920x1080 is the default canvas resolution. Center is (960, 540).
   - `width` / `height`: Dimensions in pixels.
   - `opacity`: Number from 0 (transparent) to 1 (opaque).
   - `angle`: Rotation in degrees (e.g., 90, 180).

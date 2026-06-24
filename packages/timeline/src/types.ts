@@ -259,6 +259,7 @@ export interface ITrack {
   name: string;
   type: TrackType;
   clipIds: string[];
+  config?: Record<string, any>;
 }
 
 // ============================================================================

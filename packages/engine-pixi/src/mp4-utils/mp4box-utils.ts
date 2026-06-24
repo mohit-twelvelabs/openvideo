@@ -10,7 +10,6 @@ import {
   VideoTrackOpts,
 } from "wrapbox";
 import { file } from "opfs-tools";
-import { DEFAULT_AUDIO_CONF } from "../clips";
 
 interface ExtractedConfig {
   videoTrackConf?: VideoTrackOpts;
@@ -64,14 +63,13 @@ export function extractFileConfig(file: MP4File, info: MP4Info): ExtractedConfig
       description: esdsBox,
     };
 
-    // For Opus tracks there is no ESDS box, so use the track codec directly
-    const resolvedCodec =
-      audioInfo.codec ??
-      (aTrack.codec === "Opus" || aTrack.codec === "opus"
-        ? "opus"
-        : aTrack.codec.startsWith("mp4a")
-          ? DEFAULT_AUDIO_CONF.codec
-          : aTrack.codec);
+    // For Opus tracks there is no ESDS box, so use the track codec directly.
+    // For mp4a tracks, prefer the track-level codec string (e.g. mp4a.40.29) over the
+    // ESDS-derived value because the parser does not handle object-type escape codes.
+    const resolvedCodec = aTrack.codec.startsWith("mp4a")
+      ? aTrack.codec
+      : (audioInfo.codec ??
+        (aTrack.codec === "Opus" || aTrack.codec === "opus" ? "opus" : aTrack.codec));
 
     result.audioDecoderConf = {
       codec: resolvedCodec,
@@ -106,9 +104,11 @@ function parseVideoCodecDesc(track: TrakBoxParser): Uint8Array | undefined {
 }
 
 function getESDSBoxFromMP4File(file: MP4File, codec = "mp4a"): ESDSBoxParser | undefined {
-  return file.moov?.traks
+  const entry = file.moov?.traks
     .flatMap((t: any) => t.mdia.minf.stbl.stsd.entries)
-    .find((entry: any) => entry.type === codec) as ESDSBoxParser | undefined;
+    .find((e: any) => e.type === codec);
+  // Return the nested ESDS box, not the sample entry itself
+  return (entry?.esds ?? entry) as ESDSBoxParser | undefined;
 }
 
 /**

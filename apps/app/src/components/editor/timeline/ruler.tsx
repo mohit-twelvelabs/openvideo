@@ -321,7 +321,6 @@ const Ruler = (props: RulerProps) => {
 
   return (
     <div
-      className="border-t border-border"
       style={{
         position: "relative",
         width: "100%",

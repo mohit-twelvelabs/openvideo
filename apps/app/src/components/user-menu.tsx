@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconLogout, IconUser, IconSettings } from "@tabler/icons-react";
+import { RiSettings3Line, RiLogoutBoxLine, RiUserLine } from "@remixicon/react";
 
 export function UserMenu() {
   const { data: session } = authClient.useSession();
@@ -52,10 +52,10 @@ export function UserMenu() {
           variant="ghost"
           className="relative h-10 w-10 rounded-full p-0 flex items-center justify-center outline-none hover:bg-accent/50 transition-colors"
         >
-          <Avatar className="h-9 w-9 border-2 border-primary/20">
+          <Avatar className="h-7.5 w-7.5 border-2 border-primary/20">
             <AvatarImage src={user.image || ""} alt={user.name || "User"} />
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm font-semibold">
-              {user.name?.charAt(0).toUpperCase() || <IconUser className="h-4 w-4" />}
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold uppercase">
+              {user.email?.charAt(0).toUpperCase() || user.name?.charAt(0).toUpperCase() || "U"}
             </AvatarFallback>
           </Avatar>
         </Button>
@@ -70,7 +70,7 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="cursor-pointer p-3">
           <Link href="/home" className="flex items-center">
-            <IconUser className="mr-3 h-4 w-4" />
+            <RiUserLine className="mr-3 h-4 w-4" />
             <div className="flex flex-col">
               <span className="font-medium">My Projects</span>
               <span className="text-xs text-muted-foreground">Manage your videos</span>
@@ -79,7 +79,7 @@ export function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="cursor-pointer p-3">
           <Link href="/settings" className="flex items-center">
-            <IconSettings className="mr-3 h-4 w-4" />
+            <RiSettings3Line className="mr-3 h-4 w-4" />
             <div className="flex flex-col">
               <span className="font-medium">Account Settings</span>
               <span className="text-xs text-muted-foreground">Profile & preferences</span>
@@ -91,7 +91,7 @@ export function UserMenu() {
           className="text-destructive focus:text-destructive cursor-pointer p-3"
           onClick={handleSignOut}
         >
-          <IconLogout className="mr-3 h-4 w-4" />
+          <RiLogoutBoxLine className="mr-3 h-4 w-4" />
           <span className="font-medium">Sign out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

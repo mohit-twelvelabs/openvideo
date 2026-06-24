@@ -36,7 +36,7 @@ interface Effect {
 ```ts
 import { core, nanoid } from "@openvideo/core";
 
-// Apply a sepia filter to a clip
+// Using the DX Layer helper:
 core.clip.update(clipId, {
   effects: [
     {
@@ -46,6 +46,25 @@ core.clip.update(clipId, {
       duration: 5_000_000, // 5 seconds
     },
   ],
+});
+
+// Or using the Direct Command API:
+core.execute({
+  id: nanoid(),
+  type: "clip.update",
+  payload: {
+    id: clipId,
+    updates: {
+      effects: [
+        {
+          id: nanoid(),
+          key: "sepia",
+          startTime: 0,
+          duration: 5_000_000,
+        },
+      ],
+    },
+  },
 });
 ```
 
@@ -379,10 +398,11 @@ core.execute({
 
 ## Custom Effects
 
-Register your own GLSL shaders for use in the effects system:
+To register a custom GLSL effect shader, import `registerCustomEffect` from `@openvideo/engine-pixi`. PixiJS compiles your fragment code and runs it on the GPU during rendering.
 
 ```ts
-import { registerCustomEffect } from "@openvideo/core";
+import { registerCustomEffect } from "@openvideo/engine-pixi";
+import { nanoid } from "@openvideo/core";
 
 registerCustomEffect("channelSwap", {
   label: "Channel Swap",
@@ -398,7 +418,7 @@ registerCustomEffect("channelSwap", {
   },
 });
 
-// Use the custom effect
+// Use the custom effect on a clip
 core.clip.update(clipId, {
   effects: [
     {

@@ -1,16 +1,13 @@
 import {
-  Audio,
-  Image,
-  Video,
-  Text,
-  Caption,
-  Effect,
-  Transition,
-  Placeholder,
+  ClipRegistry,
   type IClip,
   type ITransitionInfo,
+  type ClipContext,
+  type IChromaKeyOpts,
 } from "./clips";
 import type { ColorAdjustment } from "./utils/color-adjustment";
+import type { ShapeType } from "@openvideo/core";
+
 export interface ClipTimingJSON {
   display: {
     from: number;
@@ -78,6 +75,7 @@ interface BaseClipJSON {
   style?: any;
   locked?: boolean;
   colorAdjustment?: ColorAdjustment;
+  chromaKey?: IChromaKeyOpts;
 
   animation?: {
     keyFrames: Record<
@@ -185,8 +183,16 @@ export interface TextStyleJSON {
   appeared?: string;
   active?: string;
   activeFill?: string;
-  background?: string;
+  captionBackground?: string;
   keyword?: string;
+  // Text clip per-line background box
+  background?: {
+    color?: string;
+    opacity?: number;
+    borderRadius?: number;
+    paddingX?: number;
+    paddingY?: number;
+  };
 }
 
 export interface ICaptionWordAnimation {
@@ -212,13 +218,27 @@ export interface TextJSON extends BaseClipJSON {
   style?: TextStyleJSON;
 }
 
-// Caption colors interface (new nested structure)
-export interface CaptionColorsJSON {
-  appeared?: string;
-  active?: string;
-  activeFill?: string;
+// Caption word style (used for active and future)
+export interface CaptionWordStyleJSON {
+  color?: string;
+  border?: {
+    color?: string;
+    width?: number;
+  };
   background?: string;
-  keyword?: string;
+}
+
+// Caption colors interface
+export interface CaptionColorsJSON {
+  /** Currently spoken word */
+  active?: CaptionWordStyleJSON;
+  /** Upcoming / future words */
+  future?: CaptionWordStyleJSON;
+  /** Keyword words */
+  keyword?: {
+    color?: string;
+    preserveAfterSpoken?: boolean;
+  };
 }
 
 // Caption positioning interface (new nested structure)
@@ -238,7 +258,6 @@ export interface CaptionDataJSON {
     paragraphIndex?: number;
   }>;
   colors?: CaptionColorsJSON;
-  preserveKeywordColor?: boolean;
   positioning?: CaptionPositioningJSON;
   wordAnimation?: ICaptionWordAnimation;
   textBoxStyle?: TextBoxStyleJSON;
@@ -278,6 +297,12 @@ export interface PlaceholderJSON extends BaseClipJSON {
   type: "Placeholder";
 }
 
+// Shape clip specific
+export interface ShapeJSON extends BaseClipJSON {
+  type: "Shape";
+  shapeType: ShapeType;
+}
+
 // Global Transition interface (applied between clips)
 export interface GlobalTransitionJSON {
   key: string;
@@ -295,7 +320,8 @@ export type ClipJSON =
   | CaptionJSON
   | EffectJSON
   | TransitionJSON
-  | PlaceholderJSON;
+  | PlaceholderJSON
+  | ShapeJSON;
 
 export interface StudioTrackJSON {
   id: string;
@@ -442,41 +468,15 @@ export function clipToJSON(clip: IClip, main: boolean = false): ClipJSON {
  * Deserialize JSON to a clip instance
  * Uses fromObject static method if available (fabric.js pattern), otherwise falls back to manual construction
  */
-export async function jsonToClip(json: ClipJSON): Promise<IClip> {
+export async function jsonToClip(json: ClipJSON, context?: ClipContext): Promise<IClip> {
   const normalizedJson = normalizeClipJSON(json);
   let clip: IClip;
 
   // Try to use fromObject static method if available (fabric.js pattern)
-  let ClipClass: any = null;
-  switch (normalizedJson.type) {
-    case "Video":
-      ClipClass = Video;
-      break;
-    case "Audio":
-      ClipClass = Audio;
-      break;
-    case "Image":
-      ClipClass = Image;
-      break;
-    case "Text":
-      ClipClass = Text;
-      break;
-    case "Caption":
-      ClipClass = Caption;
-      break;
-    case "Effect":
-      ClipClass = Effect;
-      break;
-    case "Transition":
-      ClipClass = Transition;
-      break;
-    case "Placeholder":
-      ClipClass = Placeholder;
-      break;
-  }
+  const ClipClass = ClipRegistry.get(normalizedJson.type);
 
   if (ClipClass && typeof ClipClass.fromObject === "function") {
-    clip = await ClipClass.fromObject(normalizedJson);
+    clip = await ClipClass.fromObject(normalizedJson, context);
   } else {
     throw new Error(`Unsupported clip type or missing fromObject: ${normalizedJson.type}`);
   }

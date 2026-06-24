@@ -19,31 +19,33 @@ export class CinematicSkill implements EditingSkill {
 
     // Apply color grade and zoom to all video clips
     videoClipIds.forEach((clipId) => {
-      commands.push({
-        id: nanoid(),
-        type: "clip.add-effect",
-        payload: {
-          clipId,
-          effect: {
-            id: nanoid(),
-            key: "colorGrade",
-            name: "Teal & Orange",
-            values: { intensity: 0.8 },
-          },
+      const clip = context.project.clips[clipId];
+      if (!clip) return;
+
+      const existingEffects = clip.effects || [];
+      const newEffects = [
+        ...existingEffects.filter((e: any) => e.key !== "colorGrade" && e.key !== "zoom"),
+        {
+          id: nanoid(),
+          key: "colorGrade",
+          name: "Teal & Orange",
+          values: { intensity: 0.8 },
         },
-        meta: { source: "agent" },
-      });
+        {
+          id: nanoid(),
+          key: "zoom",
+          name: "Slow Zoom In",
+          values: { speed: 0.05 },
+        },
+      ];
 
       commands.push({
         id: nanoid(),
-        type: "clip.add-effect",
+        type: "clip.update",
         payload: {
-          clipId,
-          effect: {
-            id: nanoid(),
-            key: "zoom",
-            name: "Slow Zoom In",
-            values: { speed: 0.05 },
+          id: clipId,
+          updates: {
+            effects: newEffects,
           },
         },
         meta: { source: "agent" },

@@ -18,7 +18,7 @@ import { nanoid } from "@openvideo/core";
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time: 5_000_000 },
+  payload: 5_000_000,
 });
 
 // Seek to frame at 30fps
@@ -27,7 +27,7 @@ const time = (frame / 30) * 1_000_000;
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time },
+  payload: time,
 });
 ```
 
@@ -42,7 +42,7 @@ function skipForward() {
   core.execute({
     id: nanoid(),
     type: "playback.seek",
-    payload: { time: current + JUMP_MS },
+    payload: current + JUMP_MS,
   });
 }
 
@@ -51,7 +51,7 @@ function skipBackward() {
   core.execute({
     id: nanoid(),
     type: "playback.seek",
-    payload: { time: Math.max(0, current - JUMP_MS) },
+    payload: Math.max(0, current - JUMP_MS),
   });
 }
 ```
@@ -63,7 +63,7 @@ function skipBackward() {
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time: 0 },
+  payload: 0,
 });
 
 // End of project duration
@@ -71,7 +71,7 @@ const duration = core.store.getState().settings.duration;
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time: duration },
+  payload: duration,
 });
 ```
 
@@ -121,11 +121,13 @@ core.store.getState().setMuted(true);
 // Move to different time
 core.execute({
   id: nanoid(),
-  type: "clip.move",
+  type: "clip.update",
   payload: {
-    clipId: "clip_abc123",
-    timing: {
-      display: { from: 10_000_000, to: 20_000_000 },
+    id: "clip_abc123",
+    updates: {
+      timing: {
+        display: { from: 10_000_000, to: 20_000_000 },
+      },
     },
   },
 });
@@ -134,14 +136,18 @@ core.execute({
 ### Move Between Tracks
 
 ```ts
+// Move to a different track by updating the tracks list
+const currentTracks = core.store.getState().tracks;
+const nextTracks = currentTracks.map((t) => {
+  if (t.id === "video-1") return { ...t, clipIds: t.clipIds.filter((id) => id !== "clip_abc123") };
+  if (t.id === "video-2") return { ...t, clipIds: [...t.clipIds, "clip_abc123"] };
+  return t;
+});
+
 core.execute({
   id: nanoid(),
-  type: "clip.moveToTrack",
-  payload: {
-    clipId: "clip_abc123",
-    fromTrackId: "video-1",
-    toTrackId: "video-2",
-  },
+  type: "track.set",
+  payload: nextTracks,
 });
 ```
 
@@ -164,46 +170,20 @@ core.execute({
 });
 ```
 
-### Split Clips
+// Split clip at current playhead position
+core.clip.split();
 
-Cut a clip at the current playhead position:
+// Direct command equivalent (split at 2s)
+core.execute({
+  id: nanoid(),
+  type: "clip.split",
+  payload: {
+    id: "clip_abc123",
+    time: 2_000_000,
+  },
+});
 
-```ts
-function splitAtPlayhead(clipId: string) {
-  const state = core.store.getState();
-  const clip = state.clips[clipId];
-  const splitTime = state.currentTime - clip.timing.display.from;
-
-  // Create two new clips
-  const clipA = { ...clip, id: nanoid() };
-  const clipB = { ...clip, id: nanoid() };
-
-  // Update timings
-  clipA.timing = {
-    ...clip.timing,
-    trim: { ...clip.timing.trim, to: splitTime },
-    display: {
-      from: clip.timing.display.from,
-      to: state.currentTime,
-    },
-  };
-
-  clipB.timing = {
-    ...clip.timing,
-    trim: { from: splitTime, to: clip.timing.trim.to },
-    display: {
-      from: state.currentTime,
-      to: clip.timing.display.to,
-    },
-  };
-
-  // Execute batch
-  core.batch([
-    { id: nanoid(), type: "clip.remove", payload: { clipId } },
-    { id: nanoid(), type: "clip.add", payload: { trackId: "video-1", clip: clipA } },
-    { id: nanoid(), type: "clip.add", payload: { trackId: "video-1", clip: clipB } },
-  ]);
-}
+// Split automatically selects the newly created clip
 ```
 
 ### Delete Clips
@@ -212,7 +192,7 @@ function splitAtPlayhead(clipId: string) {
 core.execute({
   id: nanoid(),
   type: "clip.remove",
-  payload: { clipId: "clip_abc123" },
+  payload: { ids: ["clip_abc123"] },
 });
 ```
 
@@ -278,14 +258,22 @@ Use keyframes for animated transforms:
 ```ts
 core.execute({
   id: nanoid(),
-  type: "clip.addKeyframes",
+  type: "clip.update",
   payload: {
-    clipId: "clip_abc123",
-    property: "transform.x",
-    keyframes: [
-      { time: 0, value: 0, easing: "easeOut" },
-      { time: 1_000_000, value: 100, easing: "linear" },
-    ],
+    id: "clip_abc123",
+    updates: {
+      animations: [
+        {
+          id: nanoid(),
+          type: "keyframes",
+          duration: 1_000_000,
+          params: {
+            "0%": { x: 0 },
+            "100%": { x: 100 },
+          },
+        },
+      ],
+    },
   },
 });
 ```
@@ -328,25 +316,27 @@ function rippleDelete(clipId: string, trackId: string) {
   const track = state.tracks.find((t) => t.id === trackId)!;
   const clip = state.clips[clipId];
   const clipDuration = clip.timing.display.to - clip.timing.display.from;
-  const clipIndex = track.clips.indexOf(clipId);
+  const clipIndex = track.clipIds.indexOf(clipId);
 
   // Build commands
-  const commands: Command[] = [{ id: nanoid(), type: "clip.remove", payload: { clipId } }];
+  const commands: Command[] = [{ id: nanoid(), type: "clip.remove", payload: { ids: [clipId] } }];
 
   // Shift subsequent clips
-  for (let i = clipIndex + 1; i < track.clips.length; i++) {
-    const nextId = track.clips[i];
+  for (let i = clipIndex + 1; i < track.clipIds.length; i++) {
+    const nextId = track.clipIds[i];
     const nextClip = state.clips[nextId];
 
     commands.push({
       id: nanoid(),
-      type: "clip.move",
+      type: "clip.update",
       payload: {
-        clipId: nextId,
-        timing: {
-          display: {
-            from: nextClip.timing.display.from - clipDuration,
-            to: nextClip.timing.display.to - clipDuration,
+        id: nextId,
+        updates: {
+          timing: {
+            display: {
+              from: nextClip.timing.display.from - clipDuration,
+              to: nextClip.timing.display.to - clipDuration,
+            },
           },
         },
       },
@@ -369,18 +359,20 @@ function insertGap(trackId: string, atTime: number, duration: number) {
   const commands: Command[] = [];
 
   // Find and shift clips after the gap
-  for (const clipId of track.clips) {
+  for (const clipId of track.clipIds) {
     const clip = state.clips[clipId];
     if (clip.timing.display.from >= atTime) {
       commands.push({
         id: nanoid(),
-        type: "clip.move",
+        type: "clip.update",
         payload: {
-          clipId,
-          timing: {
-            display: {
-              from: clip.timing.display.from + duration,
-              to: clip.timing.display.to + duration,
+          id: clipId,
+          updates: {
+            timing: {
+              display: {
+                from: clip.timing.display.from + duration,
+                to: clip.timing.display.to + duration,
+              },
             },
           },
         },
@@ -414,13 +406,11 @@ document.addEventListener("keydown", (e) => {
     case "Delete":
     case "Backspace":
       if (state.selectedIds.length > 0) {
-        core.batch(
-          state.selectedIds.map((id) => ({
-            id: nanoid(),
-            type: "clip.remove",
-            payload: { clipId: id },
-          })),
-        );
+        core.execute({
+          id: nanoid(),
+          type: "clip.remove",
+          payload: { ids: state.selectedIds },
+        });
       }
       break;
     case "z":

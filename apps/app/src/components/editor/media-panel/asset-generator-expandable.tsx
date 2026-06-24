@@ -7,27 +7,27 @@ import { useGeneratedStore } from "@/stores/generated-store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
-  IconVideo,
-  IconPhoto,
-  IconUser,
-  IconMicrophone,
-  IconMusic,
-  IconWaveSine,
-  IconSparkles,
-  IconSettings,
-  IconDeviceMobile,
-  IconUpload,
-  IconClock,
-  IconChevronDown,
-  IconArrowUp,
-} from "@tabler/icons-react";
+  RiArrowUpLine,
+  RiArrowDownSLine,
+  RiTimeLine,
+  RiCellphoneLine,
+  RiSettings3Line,
+  RiImage2Line,
+  RiMicLine,
+  RiMusic2Line,
+  RiSparkling2Line,
+  RiUploadLine,
+  RiUserLine,
+  RiVideoLine,
+  RiPulseLine,
+} from "@remixicon/react";
 
 export type GenerateAssetType = "video" | "image" | "lip-sync" | "voiceover" | "music" | "sfx";
 
 interface AssetTypeOption {
   id: GenerateAssetType;
   label: string;
-  icon: React.FC<{ className?: string; size?: number; stroke?: number }>;
+  icon: React.ComponentType<any>;
   placeholder: string;
 }
 
@@ -35,37 +35,37 @@ const ASSET_TYPES: AssetTypeOption[] = [
   {
     id: "video",
     label: "Video",
-    icon: IconVideo,
+    icon: RiVideoLine,
     placeholder: "Describe your video idea...",
   },
   {
     id: "image",
     label: "Image",
-    icon: IconPhoto,
+    icon: RiImage2Line,
     placeholder: "Describe the image you want...",
   },
   {
     id: "lip-sync",
     label: "Lip Sync",
-    icon: IconUser,
+    icon: RiUserLine,
     placeholder: "Character and dialogue for lip sync...",
   },
   {
     id: "voiceover",
     label: "Voiceover",
-    icon: IconMicrophone,
+    icon: RiMicLine,
     placeholder: "Text to convert to voiceover...",
   },
   {
     id: "music",
     label: "Music",
-    icon: IconMusic,
+    icon: RiMusic2Line,
     placeholder: "Music mood or style...",
   },
   {
     id: "sfx",
     label: "SFX",
-    icon: IconWaveSine,
+    icon: RiPulseLine,
     placeholder: "Describe the sound effect...",
   },
 ];
@@ -181,17 +181,14 @@ export function AssetGeneratorExpandable({
         ref={containerRef}
         className={cn("shrink-0 bg-card p-3", !floating && "border-t border-border")}
       >
-        <div className="flex w-full items-center gap-2 rounded-xl border border-border/60 bg-secondary/50 px-3 py-2 transition-all hover:border-primary/30 hover:bg-secondary">
+        <div className="flex w-full items-center gap-2 border border-border/60 bg-secondary/50 px-3 py-2 transition-all hover:border-primary/30 hover:bg-secondary">
           <button
             onClick={() => setIsExpanded(true)}
             className="group flex flex-1 items-center gap-3 text-left"
           >
             <div className="relative">
-              <IconSparkles
-                className="size-4 shrink-0 text-primary transition-transform group-hover:scale-110"
-                stroke={1.5}
-              />
-              <div className="absolute inset-0 size-4 animate-pulse rounded-full bg-primary/20 blur-sm opacity-0 group-hover:opacity-100 transition-opacity" />
+              <RiSparkling2Line className="size-4 shrink-0 text-primary transition-transform group-hover:scale-110" />
+              <div className="absolute inset-0 size-4 animate-pulse bg-primary/20 blur-sm opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">
               Describe what you want to create...
@@ -203,7 +200,7 @@ export function AssetGeneratorExpandable({
             className="h-7 gap-1.5 px-2 text-xs border-border/60 bg-background hover:bg-primary/10 hover:text-primary hover:border-primary/30"
             onClick={onUploadClick}
           >
-            <IconUpload className="size-3.5" stroke={1.5} />
+            <RiUploadLine className="size-3.5" />
             <span>Upload</span>
           </Button>
         </div>
@@ -226,7 +223,7 @@ export function AssetGeneratorExpandable({
           onChange={(e) => setPrompt(e.target.value)}
           placeholder={currentTypeOption.placeholder}
           className={cn(
-            "w-full min-h-[100px] resize-none rounded-xl border bg-transparent p-3.5 text-sm",
+            "w-full min-h-[100px] resize-none border bg-transparent p-3.5 text-sm",
             "border-border/50 bg-secondary/30 placeholder:text-muted-foreground/50",
             "focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/10",
             "transition-all",
@@ -247,14 +244,14 @@ export function AssetGeneratorExpandable({
           <Popover open={typeOpen} onOpenChange={setTypeOpen}>
             <PopoverTrigger asChild>
               <Button variant="secondary" size="sm" className="h-8 gap-1 px-2 text-xs">
-                <CurrentIcon className="size-3.5" stroke={1.5} />
-                <IconChevronDown className="size-3" stroke={1.5} />
+                <CurrentIcon className="size-3.5" />
+                <RiArrowDownSLine className="size-3" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
               side="top"
               align="start"
-              className="p-1.5 w-44 bg-popover border border-border shadow-lg rounded-xl text-popover-foreground"
+              className="p-1.5 w-44 bg-popover border border-border shadow-lg text-popover-foreground"
             >
               {ASSET_TYPES.map((option) => {
                 const isSelected = selectedType === option.id;
@@ -268,13 +265,13 @@ export function AssetGeneratorExpandable({
                       setTypeOpen(false);
                     }}
                     className={cn(
-                      "w-full flex items-center gap-2 px-2.5 py-2 text-xs rounded-lg transition-colors",
+                      "w-full flex items-center gap-2 px-2.5 py-2 text-xs transition-colors",
                       isSelected
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
                     )}
                   >
-                    <OptionIcon className="size-3.5" stroke={1.5} />
+                    <OptionIcon className="size-3.5" />
                     <span>{option.label}</span>
                   </button>
                 );
@@ -286,14 +283,14 @@ export function AssetGeneratorExpandable({
           <Popover open={modelOpen} onOpenChange={setModelOpen}>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                <IconSettings className="size-3.5" stroke={1.5} />
-                <IconChevronDown className="size-3" stroke={1.5} />
+                <RiSettings3Line className="size-3.5" />
+                <RiArrowDownSLine className="size-3" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
               side="top"
               align="start"
-              className="p-1.5 w-40 bg-popover border border-border shadow-lg rounded-xl text-xs"
+              className="p-1.5 w-40 bg-popover border border-border shadow-lg text-xs"
             >
               {MODELS.map((m) => (
                 <button
@@ -303,7 +300,7 @@ export function AssetGeneratorExpandable({
                     setModelOpen(false);
                   }}
                   className={cn(
-                    "w-full flex items-center px-2.5 py-2 rounded-lg transition-colors text-left",
+                    "w-full flex items-center px-2.5 py-2 transition-colors text-left",
                     selectedModel === m
                       ? "bg-primary/10 text-primary font-medium"
                       : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -320,13 +317,13 @@ export function AssetGeneratorExpandable({
             <Popover open={ratioOpen} onOpenChange={setRatioOpen}>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                  <IconDeviceMobile className="size-3.5" stroke={1.5} />
-                  <IconChevronDown className="size-3" stroke={1.5} />
+                  <RiCellphoneLine className="size-3.5" />
+                  <RiArrowDownSLine className="size-3" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 side="top"
-                className="p-1.5 w-20 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                className="p-1.5 w-20 bg-popover border border-border shadow-lg text-xs"
               >
                 {RATIOS.map((r) => (
                   <button
@@ -336,7 +333,7 @@ export function AssetGeneratorExpandable({
                       setRatioOpen(false);
                     }}
                     className={cn(
-                      "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                      "w-full px-2.5 py-2 transition-colors text-center",
                       selectedRatio === r
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -354,13 +351,13 @@ export function AssetGeneratorExpandable({
             <Popover open={durationOpen} onOpenChange={setDurationOpen}>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                  <IconClock className="size-3.5" stroke={1.5} />
-                  <IconChevronDown className="size-3" stroke={1.5} />
+                  <RiTimeLine className="size-3.5" />
+                  <RiArrowDownSLine className="size-3" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 side="top"
-                className="p-1.5 w-20 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                className="p-1.5 w-20 bg-popover border border-border shadow-lg text-xs"
               >
                 {DURATIONS.map((d) => (
                   <button
@@ -370,7 +367,7 @@ export function AssetGeneratorExpandable({
                       setDurationOpen(false);
                     }}
                     className={cn(
-                      "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                      "w-full px-2.5 py-2 transition-colors text-center",
                       selectedDuration === d
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -389,12 +386,12 @@ export function AssetGeneratorExpandable({
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
                   <span className="font-medium text-foreground">{quantity}</span>
-                  <IconChevronDown className="size-3" stroke={1.5} />
+                  <RiArrowDownSLine className="size-3" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 side="top"
-                className="p-1.5 w-16 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                className="p-1.5 w-16 bg-popover border border-border shadow-lg text-xs"
               >
                 {[1, 2, 3, 4].map((q) => (
                   <button
@@ -404,7 +401,7 @@ export function AssetGeneratorExpandable({
                       setQuantityOpen(false);
                     }}
                     className={cn(
-                      "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                      "w-full px-2.5 py-2 transition-colors text-center",
                       quantity === q
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -422,13 +419,13 @@ export function AssetGeneratorExpandable({
         <div className="flex items-center gap-2">
           <Button
             size="icon"
-            className="size-6 rounded-full ml-auto bg-foreground hover:bg-foreground/90 text-background"
+            className="size-6 ml-auto bg-foreground hover:bg-foreground/90 text-background"
             onClick={handleGenerate}
             disabled={loading || !prompt.trim()}
           >
             {/* {loading ? <IconLoader2 className="size-4 animate-spin" /> : "Generate"} */}
 
-            <IconArrowUp className="w-4 h-4" />
+            <RiArrowUpLine className="w-4 h-4" />
             <span className="sr-only">Send</span>
           </Button>
         </div>

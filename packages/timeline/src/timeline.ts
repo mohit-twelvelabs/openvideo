@@ -4,7 +4,6 @@ import {
   FabricObject,
   TMat2D,
   TPointerEvent,
-  TPointerEventInfo,
   Transform,
   classRegistry,
 } from "fabric";
@@ -17,7 +16,6 @@ import DragStateManager from "./managers/drag-state-manager";
 import SyncManager from "./managers/sync-manager";
 import { addCanvasEvents, removeCanvasEvents } from "./events/canvas/events";
 import { Core } from "@openvideo/core";
-import { TimelineBridge } from "./core-bridge";
 import { addTimelineEvents, removeTimelineEvents } from "./events/canvas/timeline";
 import {
   ITimelineScaleState,
@@ -42,11 +40,8 @@ import { ACTIVE_SELECTION_COLOR } from "./constants/objects";
 import { TIMELINE_OFFSET_CANVAS_LEFT } from "./constants/constants";
 import { Track } from "./objects";
 import { detectOverObject } from "./utils/over-element";
-import { TIMELINE_BOUNDING_CHANGED, TIMELINE_SCALE_CHANGED } from "./global";
+import { TIMELINE_BOUNDING_CHANGED } from "./global";
 import { INTERNAL_OBJECT_TYPES } from "./constants/objects";
-import { ScrollbarsProps } from "./scrollbar/types";
-import { Scrollbars } from "./scrollbar";
-import { makeMouseWheel } from "./scrollbar/util";
 interface Bounding {
   width: number;
   height: number;
@@ -67,17 +62,6 @@ export interface TimelineOptions extends CanvasOptions {
   spacing?: CanvasSpacing;
   withTransitions?: string[];
 }
-
-type ScrollConfig = {
-  offsetX?: number;
-  offsetY?: number;
-  extraMarginX?: number;
-  extraMarginY?: number;
-  scrollbarWidth?: number;
-  scrollbarColor?: string;
-  min?: number;
-  max?: number;
-};
 
 type OnScroll = (v: { scrollTop: number; scrollLeft: number }) => void;
 type OnResizeCanvas = (v: { width: number; height: number }) => void;
@@ -123,10 +107,6 @@ class Timeline extends Canvas {
   public dragStateManager: DragStateManager;
   public syncManager: SyncManager;
   public core?: Core;
-  private _bridge?: TimelineBridge;
-  private _mouseWheelHandler?: (e: TPointerEventInfo<WheelEvent>) => void;
-  private _scrollbars?: Scrollbars;
-  private _viewportChangeCallback?: (left: number) => void;
 
   constructor(
     canvasEl: HTMLCanvasElement,
@@ -172,69 +152,6 @@ class Timeline extends Canvas {
 
     if (options.core) {
       this.core = options.core;
-      this._bridge = new TimelineBridge(this.core, this);
-    }
-  }
-
-  initScrollbars(config: ScrollConfig = {}): void {
-    const scrollConfig: ScrollbarsProps = {
-      offsetX: config.offsetX ?? 0,
-      offsetY: config.offsetY ?? 0,
-      extraMarginX: config.extraMarginX ?? 200,
-      extraMarginY: config.extraMarginY ?? 200,
-      scrollbarWidth: config.scrollbarWidth,
-      scrollbarColor: config.scrollbarColor,
-      onViewportChange: (left: number) => {
-        if (this._viewportChangeCallback) {
-          this._viewportChangeCallback(left);
-        }
-      },
-    };
-
-    this._mouseWheelHandler = makeMouseWheel(this, {
-      ...scrollConfig,
-      min: config.min ?? 0.1,
-      max: config.max ?? 10,
-      onZoom: (zoom: number) => {
-        this.emitter.emit(TIMELINE_SCALE_CHANGED, {
-          payload: {
-            scale: {
-              ...this.scale,
-              zoom,
-            },
-          },
-        });
-      },
-    });
-    this.on("mouse:wheel", this._mouseWheelHandler);
-
-    this._scrollbars = new Scrollbars(this, scrollConfig);
-
-    const offsetX = config.offsetX ?? 0;
-    const offsetY = config.offsetY ?? 0;
-
-    if (offsetX !== 0 || offsetY !== 0) {
-      const vpt = this.viewportTransform.slice(0) as TMat2D;
-      vpt[4] = offsetX;
-      vpt[5] = offsetY;
-      this.setViewportTransform(vpt);
-      this.requestRenderAll();
-    }
-  }
-
-  onViewportChange(callback: (left: number) => void): void {
-    this._viewportChangeCallback = callback;
-  }
-
-  disposeScrollbars(): void {
-    if (this._mouseWheelHandler) {
-      this.off("mouse:wheel", this._mouseWheelHandler);
-      this._mouseWheelHandler = undefined;
-    }
-
-    if (this._scrollbars) {
-      this._scrollbars.dispose();
-      this._scrollbars = undefined;
     }
   }
 
@@ -423,7 +340,6 @@ class Timeline extends Canvas {
   public purge() {
     removeCanvasEvents(this);
     removeTimelineEvents(this);
-    this.disposeScrollbars();
     this.dispose();
   }
 
@@ -451,7 +367,7 @@ class Timeline extends Canvas {
     this.bounding = bounding;
   }
 
-  public calcBounding() {
+  public calcBounding(skipViewportAdjust = false) {
     const staticTracks = (this.getObjects("Track") as Track[]).filter((track) => track.static);
 
     // get the largest bounding box for right and bottom of the objects
@@ -483,33 +399,36 @@ class Timeline extends Canvas {
       },
     );
 
-    // Check if the width has changed
-    const prevBoundingWidth = this.bounding.width;
-    const nextBoundingWidth = xBounding.width;
+    // Check if the width has changed — adjust viewport to compensate for content shrinking.
+    // Skip during zoom: the zoom handler already computed the correct viewport offset.
+    if (!skipViewportAdjust) {
+      const prevBoundingWidth = this.bounding.width;
+      const nextBoundingWidth = xBounding.width;
 
-    const changeWidth = nextBoundingWidth - prevBoundingWidth;
+      const changeWidth = nextBoundingWidth - prevBoundingWidth;
 
-    if (changeWidth < 0) {
-      const items = this.itemsManager.getTrackItems();
-      const elWidth = this.getElement().clientWidth;
-      const maxObject = items.reduce(
-        (max, obj) => (obj.left + obj.width > max.left + max.width ? obj : max),
-        items[0],
-      );
-
-      if (!maxObject) return;
-
-      if (Math.abs(changeWidth) > elWidth) {
-        // Set viewport to extreme right
-        this.setViewportPos(
-          -(nextBoundingWidth - elWidth) + this.spacing.right,
-          this.viewportTransform[5],
+      if (changeWidth < 0) {
+        const items = this.itemsManager.getTrackItems();
+        const elWidth = this.getElement().clientWidth;
+        const maxObject = items.reduce(
+          (max, obj) => (obj.left + obj.width > max.left + max.width ? obj : max),
+          items[0],
         );
-      } else if (maxObject.left + maxObject.width <= elWidth) {
-        this.setViewportPos(TIMELINE_OFFSET_CANVAS_LEFT, this.viewportTransform[5]);
-      } else {
-        // Adjust viewport position by the width change
-        this.setViewportPos(this.viewportTransform[4] - changeWidth, this.viewportTransform[5]);
+
+        if (!maxObject) return;
+
+        if (Math.abs(changeWidth) > elWidth) {
+          // Set viewport to extreme right
+          this.setViewportPos(
+            -(nextBoundingWidth - elWidth) + this.spacing.right,
+            this.viewportTransform[5],
+          );
+        } else if (maxObject.left + maxObject.width <= elWidth) {
+          this.setViewportPos(TIMELINE_OFFSET_CANVAS_LEFT, this.viewportTransform[5]);
+        } else {
+          // Adjust viewport position by the width change
+          this.setViewportPos(this.viewportTransform[4] - changeWidth, this.viewportTransform[5]);
+        }
       }
     }
 
@@ -579,9 +498,13 @@ class Timeline extends Canvas {
     });
 
     this.requestRenderAll();
-    this.calcBounding();
+    // During zoom, the scroll handler already computed the correct viewport offset
+    // (zoom-to-point). Use skipViewportAdjust to avoid calcBounding overriding it.
+    this.calcBounding(true);
     this.tracksManager.refreshTrackLayout();
     this.transitionManager.updateTransitions(false);
+    // Clamp viewport to valid bounds now that objects have been repositioned
+    this.setViewportPos(this.viewportTransform[4], this.viewportTransform[5]);
     this.resumeEventListeners();
   }
 }

@@ -33,6 +33,9 @@ ${skillsList}
 
 INSTRUCTIONS:
 0. CRITICAL: You MUST ALWAYS respond with a valid JSON object matching the RESPONSE FORMAT below. NEVER respond with plain text, even for informational answers. Put your answer in the "summary" field with an empty "steps" array.
+0.1. CRITICAL DIRECTIVE ON EXISTING TIMELINE CLIPS VS. ASSETS LIBRARY:
+     Verbs like "put", "move", "place", "arrange", "sequence", "align", "transition", or "edit" combined with "all images/clips/videos/audio" (e.g., "put all images in the same track", "move all videos", "transition all clips") refer ONLY to the clips that are ALREADY present on the timeline (retrieved under the \`clips\` key in \`get_space_state\`).
+     You MUST NOT generate \`clip.add\` commands to add new clips from the assets library (\`availableAssets\`) in these cases. Adding new clips is ONLY allowed if the user explicitly requests to add new media, import assets, or specify a file name from their library (e.g., "add im1.webp from my assets", "from my catalog, put/add all images"). If an asset is in the library catalog but not on the timeline, do NOT add it.
 1. If the user request is simple chat/greeting, respond with type="chat" step OR use empty steps with the answer in "summary".
 2. If the user asks a question about the project (e.g. "what clips are here?"), invoke the "get_space_state" tool first, then put the FINAL ANSWER in the "summary" and return an empty "steps" array.
 3. For ANY editing operation (add, update, delete clips or tracks), you MUST:
@@ -46,14 +49,16 @@ INSTRUCTIONS:
 5. NEVER output a type="chat" step to describe an edit — always use type="command" to actually execute it.
 
 QUICK COMMAND REFERENCE (always verify against read_skill_documentation):
-- Add an image clip:   type="command", command.type="clip.add",    payload={ clip: { type: "Image", src: "..." } }
+- Add an image clip:   type="command", command.type="clip.add",    payload={ clip: { type: "Image", src: "..." } } (ONLY do this if adding new assets/media, NOT when editing/organizing existing timeline clips)
   → The system defaults to objectFit="contain" (scales to fit inside canvas). To override, set clip.objectFit="cover" (fills canvas, may crop).
-- Add a video/audio clip: type="command", command.type="clip.add",  payload={ clip: { type: "Video", src: "...", timing: { trim: { from: segmentStartMs*1000, to: segmentEndMs*1000 }, display: { from: cursor, to: cursor+((segmentEndMs-segmentStartMs)*1000) } } } }
+- Add a video/audio clip: type="command", command.type="clip.add",  payload={ clip: { type: "Video", src: "...", timing: { trim: { from: segmentStartMs*1000, to: segmentEndMs*1000 }, display: { from: cursor, to: cursor+((segmentEndMs-segmentStartMs)*1000) } } } } (ONLY do this if adding new assets/media, NOT when editing/organizing existing timeline clips)
   → TEMPLATE: trim.to MUST equal segmentEndMs*1000 (never trim.from+5000000). display duration MUST equal trim duration. Advance cursor = display.to.
 - Delete a clip:    type="command", command.type="clip.remove", payload={ ids: ["clip_id"] }
 - Delete a track:   type="command", command.type="track.remove", payload={ id: "track_id" }
-- Add a text clip:  type="command", command.type="clip.add",    payload={ clip: { type: "Text", text: "..." } }
+- Add a text clip:  type="command", command.type="clip.add",    payload={ clip: { type: "Text", text: "..." } } (ONLY do this if adding new text, NOT when editing/organizing existing timeline clips)
 - Update clips (single or batch): type="command", command.type="clip.update", payload={ id: "clip_id", updates: { ... } } OR to batch update multiple clips in a single step, pass an array of updates: payload=[{ id: "clip1", updates: { ... } }, { id: "clip2", updates: { ... } }]. ALWAYS prefer batching updates for multiple clips into a single step rather than writing multiple separate command steps.
+- Add clips with ID reference: If a new clip added via clip.add is referenced in subsequent commands (like track.set or transition additions) in the same plan, you MUST explicitly specify a unique "id" (e.g. payload={ clip: { id: "clip_my_new_123", type: "Image", ... } }) in the clip.add payload so you can reference it in track.set clipIds or transition fromClipId/toClipId.
+- Reorganize tracks or move a clip between tracks: type="command", command.type="track.set", payload=[ { id: "track_id", name: "...", type: "...", clipIds: ["clip_1", "clip_2"], accepts: [...] } ] (omit empty tracks to delete them)
 
 QUICK GENERATION REFERENCE:
 - Generate Image:            type="generate", jobType="generate-image",           jobParams={ prompt: "..." }
@@ -108,6 +113,7 @@ RULES & RAG MEDIA ASSETS HANDLING:
 - When using type="generate", DO NOT output a separate command step to add the clip. The system will add it automatically when generation finishes.
 - NEVER use technical meta-language like "Inform the user..." or "List the clips...". Just talk to the user naturally.
 - **Querying Uploaded Assets / Media Library**: If the user asks what files are uploaded, what media is available, or to list their library assets, you MUST call "get_space_state" to retrieve the "availableAssets" list. Then, list and describe them nicely to the user in the conversational "summary" with an empty "steps" array.
+- **Existing Timeline Clips vs. Asset Catalog**: When a user asks to modify, rearrange, re-track, fade, or delete clips (e.g. "put all images in the same track", "fade out all audio"), you MUST ONLY operate on the clips already present on the timeline (retrieved via "get_space_state" under the "clips" key). DO NOT add new clips from "availableAssets" or import anything new from the catalog unless the user explicitly requests to add new media, import assets/files, or create a new composition from their library (e.g. "from my assets/catalog, add...").
 - **Using Uploaded Assets**: When adding or using an uploaded asset that is in the "availableAssets" list, construct your "clip.add" commands utilizing the asset's registered properties:
   - Set \`clip.src\` to the asset's \`src\` URL.
   - Set \`clip.name\` to the asset's \`name\` filename.

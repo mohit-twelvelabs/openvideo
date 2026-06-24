@@ -13,7 +13,15 @@ export interface IFlip {
   y: boolean;
 }
 
-export type ClipType = "Video" | "Audio" | "Image" | "Text" | "Transition" | "Caption" | "Effect";
+export type ClipType =
+  | "Video"
+  | "Audio"
+  | "Image"
+  | "Text"
+  | "Transition"
+  | "Caption"
+  | "Effect"
+  | "Shape";
 
 export interface IFade {
   duration: number; // ms
@@ -98,12 +106,25 @@ export interface ICaptionWord {
   paragraphIndex?: number;
 }
 
-export interface ICaptionColors {
-  appeared?: string;
-  active?: string;
-  activeFill?: string;
+export interface ICaptionWordStyle {
+  color?: string;
+  border?: {
+    color?: string;
+    width?: number;
+  };
   background?: string;
-  keyword?: string;
+}
+
+export interface ICaptionColors {
+  /** Currently spoken word — null/undefined to disable */
+  active?: ICaptionWordStyle | null;
+  /** Upcoming / future words — null/undefined to disable */
+  future?: ICaptionWordStyle | null;
+  /** Keyword words (isKeyWord=true) — null/undefined to disable */
+  keyword?: {
+    color?: string;
+    preserveAfterSpoken?: boolean;
+  } | null;
 }
 
 export interface IClipStroke {
@@ -153,22 +174,24 @@ export interface ICaptionClip extends IBaseClip {
   wordsPerLine: "single" | "multiple";
   caption: {
     words: ICaptionWord[];
-    colors: ICaptionColors;
-    preserveKeywordColor: boolean;
-    positioning: {
-      videoWidth: number;
-      videoHeight: number;
+    colors?: ICaptionColors;
+    /** @deprecated use colors.keyword.preserveAfterSpoken */
+    preserveKeywordColor?: boolean;
+    positioning?: {
+      videoWidth?: number;
+      videoHeight?: number;
+      bottomOffset?: number;
     };
-    textBoxStyle?: {
-      style?: "tiktok" | "none";
-      textAlign?: "left" | "center" | "right" | "";
-      maxLines?: number;
-      borderRadius?: number;
-      horizontalPadding?: number;
-      verticalPadding?: number;
-    };
+    wordAnimation?: ICaptionWordAnimation;
   };
   style: ICaptionStyle;
+}
+
+export interface ICaptionWordAnimation {
+  type: "scale" | "opacity";
+  application: "none" | "active" | "keyword";
+  value: number;
+  mode?: "static" | "dynamic";
 }
 
 export interface ITransitionClip extends IBaseClip {
@@ -184,6 +207,24 @@ export interface IEffectClip extends IBaseClip {
   values?: Record<string, any>;
 }
 
+export type ShapeType = "rectangle";
+
+export interface IShapeStyle extends IBaseClipStyle {
+  fill?: string;
+  fillOpacity?: number;
+  stroke?: IClipStroke;
+  borderRadius?: number; // for rectangle rounded corners (consistent with Video)
+  sides?: number; // for polygon and star
+  innerRadius?: number; // for star
+  points?: number[]; // for custom polygon points
+}
+
+export interface IShapeClip extends IBaseClip {
+  type: "Shape";
+  shapeType: ShapeType;
+  style: IShapeStyle;
+}
+
 export type AnyClip =
   | IVideoClip
   | IAudioClip
@@ -191,7 +232,23 @@ export type AnyClip =
   | ITextClip
   | ICaptionClip
   | ITransitionClip
-  | IEffectClip;
+  | IEffectClip
+  | IShapeClip;
+
+export interface ITrackCaptionConfig {
+  style?: ICaptionStyle;
+  colors?: ICaptionColors;
+  positioning?: {
+    videoWidth?: number;
+    videoHeight?: number;
+    bottomOffset?: number;
+  };
+  wordsPerLine?: "single" | "multiple";
+}
+
+export interface ITrackConfig {
+  captions?: ITrackCaptionConfig;
+}
 
 export interface ITrack {
   id: string;
@@ -200,6 +257,7 @@ export interface ITrack {
   clipIds: string[];
   accepts?: string[];
   static?: boolean;
+  config?: ITrackConfig;
 }
 
 export interface IProjectSettings {

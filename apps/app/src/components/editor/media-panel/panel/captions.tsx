@@ -4,29 +4,25 @@ import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  IconLoader2,
-  IconPlayerPlay,
-  IconTrash,
-  IconClock,
-  IconSparkles,
-  IconMessageCircle,
-  IconChevronRight,
-  IconKeyboard,
-  IconUpload,
-  IconPalette,
-} from "@tabler/icons-react";
+  RiLoader5Line,
+  RiKeyboardLine,
+  RiPaletteLine,
+  RiPlayLine,
+  RiSparkling2Line,
+  RiDeleteBinLine,
+  RiUploadLine,
+  RiClosedCaptioningAiLine,
+} from "@remixicon/react";
 import { fontManager, Log } from "@openvideo/engine-pixi";
 import type { AnyClip } from "@openvideo/core";
 import { generateCaptionClips } from "@/lib/caption-generator";
 import { useStore } from "zustand";
 import { projectStore, core } from "@/lib/project";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { nanoid } from "nanoid";
 
 export default function PanelCaptions() {
   const clips = useStore(projectStore, (s) => s.clips);
-  const currentTime = useStore(projectStore, (s) => s.currentTime);
 
   const mediaItems = (Object.values(clips) as AnyClip[]).filter(
     (clip) => clip.type === "Video" || clip.type === "Audio",
@@ -49,18 +45,6 @@ export default function PanelCaptions() {
   useEffect(() => {
     activeCaptionIdRef.current = activeCaptionId;
   }, [activeCaptionId]);
-
-  useEffect(() => {
-    // Find the currently active caption
-    const activeItem = captionItems.find(
-      (item) => currentTime >= item.timing.display.from && currentTime < item.timing.display.to,
-    );
-    if (activeItem) {
-      setActiveCaptionId(activeItem.id);
-    } else {
-      setActiveCaptionId(null);
-    }
-  }, [currentTime, captionItems]);
 
   const updateClips = () => {}; // No longer needed but kept empty to avoid breaking other calls if any
 
@@ -158,10 +142,36 @@ export default function PanelCaptions() {
       }
 
       const trackId = "track_" + nanoid(10);
+      const settings = core.store.getState().settings;
+      const captionTrackConfig = {
+        captions: {
+          style: {
+            fontSize: 80,
+            fontFamily: fontName,
+            fontWeight: "700",
+            fontStyle: "normal",
+            color: "#ffffff",
+            align: "center",
+            fontUrl: fontUrl,
+            stroke: { color: "#000000", width: 4 },
+            shadow: { color: "#000000", alpha: 0.5, blur: 4, offsetX: 2, offsetY: 2 },
+          },
+          colors: {
+            active: { color: "#ffffff", background: "#FF5700" },
+            future: { color: "#ffffff" },
+            keyword: { color: "#ffffff", preserveAfterSpoken: true },
+          },
+          positioning: {
+            videoWidth: settings.width,
+            videoHeight: settings.height,
+          },
+          wordsPerLine: "multiple" as const,
+        },
+      };
       const trackCommand = {
         id: nanoid(),
         type: "track.add",
-        payload: { id: trackId, name: "Captions", type: "caption" },
+        payload: { id: trackId, name: "Captions", type: "caption", config: captionTrackConfig },
       };
 
       if (clipsToAdd.length > 0) {
@@ -395,8 +405,8 @@ export default function PanelCaptions() {
         {mediaItems.length === 0 ? (
           <div className="flex flex-1 items-center justify-center gap-4 select-none">
             <div className="flex flex-col items-center justify-center pb-12">
-              <div className="size-16 rounded-sm bg-secondary/30 flex items-center justify-center">
-                <IconSparkles size={24} strokeWidth={1.5} className="text-muted-foreground" />
+              <div className="size-16 bg-secondary/30 flex items-center justify-center">
+                <RiSparkling2Line size={24} strokeWidth={1.5} className="text-muted-foreground" />
               </div>
               <h3 className="text-sm font-bold text-foreground mb-1.5">No Media Detected</h3>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-[210px] mb-5 text-center">
@@ -407,8 +417,8 @@ export default function PanelCaptions() {
           </div>
         ) : captionItems.length > 0 ? (
           <div className="flex-1 overflow-hidden">
-            <ScrollArea className="h-full p-4">
-              <div className="flex flex-col gap-1 pb-4">
+            <ScrollArea className="h-full p-3">
+              <div className="flex flex-col">
                 {captionItems.map((item) => (
                   <CaptionItem
                     key={item.id}
@@ -424,76 +434,37 @@ export default function PanelCaptions() {
             </ScrollArea>
           </div>
         ) : (
-          <div className="flex flex-1 flex-col gap-3 p-4">
-            {/* Caption Options List */}
-            <div className="flex flex-col gap-2">
-              {/* Auto-Generate (works) */}
-              <Button
-                onClick={handleGenerateCaptions}
-                disabled={isGenerating}
-                variant="outline"
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground justify-start"
-              >
-                {isGenerating ? (
-                  <IconLoader2 className="size-5 animate-spin shrink-0" />
-                ) : (
-                  <IconSparkles className="size-5 shrink-0" />
-                )}
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">
-                    {isGenerating ? "Generating..." : "Auto Captions"}
-                  </span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Generate captions automatically with AI
-                  </span>
-                </div>
-              </Button>
+          <div className="flex flex-1 flex-col gap-2 p-4">
+            <Button
+              onClick={handleGenerateCaptions}
+              disabled={isGenerating}
+              variant="outline"
+              className="justify-start"
+            >
+              {isGenerating ? (
+                <RiLoader5Line className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <RiClosedCaptioningAiLine className="size-4 shrink-0" />
+              )}
+              <span className="text-xs font-medium">
+                {isGenerating ? "Generating..." : "Auto Captions"}
+              </span>
+            </Button>
 
-              {/* Manual Input (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <IconKeyboard className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Manual Captions</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Add captions manually by typing
-                  </span>
-                </div>
-              </Button>
+            <Button variant="outline" disabled className="justify-start">
+              <RiKeyboardLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Manual Captions</span>
+            </Button>
 
-              {/* Import Captions (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <IconUpload className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Upload Caption File</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Import captions from SRT or VTT files
-                  </span>
-                </div>
-              </Button>
+            <Button variant="outline" disabled className="justify-start">
+              <RiUploadLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Upload Caption File</span>
+            </Button>
 
-              {/* Templates (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <IconPalette className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Auto Lyrics</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Generate synced lyrics from audio
-                  </span>
-                </div>
-              </Button>
-            </div>
+            <Button variant="outline" disabled className="justify-start">
+              <RiPaletteLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Auto Lyrics</span>
+            </Button>
           </div>
         )}
       </div>
@@ -545,71 +516,63 @@ function CaptionItem({
   return (
     <div
       className={cn(
-        "group relative flex items-center gap-3 px-3 py-2.5 rounded-md transition-all duration-150 border",
-        isActive
-          ? "bg-white/[0.06] border-white/[0.08] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]"
-          : "bg-transparent border-transparent hover:bg-white/[0.02] hover:border-white/[0.04]",
+        "group relative flex items-center gap-3 px-2 py-1.5 transition-all duration-100",
+        isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
       )}
     >
-      {/* Timecode block */}
-      <div
+      {/* Timecode */}
+      <span
         className={cn(
-          "text-xs font-mono select-none cursor-pointer shrink-0 w-12 text-zinc-500 tracking-wider transition-colors hover:text-white",
-          isActive && "text-white font-semibold",
+          "text-xs font-mono select-none cursor-pointer shrink-0 w-9 tabular-nums transition-colors",
+          isActive ? "text-white/80" : "text-muted-foreground/50 hover:text-muted-foreground",
         )}
         onClick={onSeek}
       >
-        <span>{formatTime(item.timing.display.from / 1_000_000)}</span>
-      </div>
+        {formatTime(item.timing.display.from / 1_000_000)}
+      </span>
 
-      {/* Seamless inline textarea */}
-      <div className="flex-1 min-w-0">
-        <textarea
-          ref={textareaRef}
-          value={text}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            "w-full min-h-[22px] resize-none bg-transparent border-0 p-0 text-sm leading-relaxed outline-none focus:ring-0 focus-visible:ring-0 select-text transition-colors shadow-none overflow-hidden block",
-            isActive
-              ? "text-white font-medium"
-              : "text-zinc-300 placeholder:text-zinc-700 focus:text-white",
-          )}
-          rows={Math.max(1, Math.ceil(text.length / 40))}
-        />
-      </div>
+      {/* Inline textarea */}
+      <textarea
+        ref={textareaRef}
+        value={text}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        rows={1}
+        className={cn(
+          "flex-1 min-w-0 resize-none bg-transparent border-0 p-0 text-xs leading-5 outline-none focus:ring-0 focus-visible:ring-0 select-text transition-colors shadow-none overflow-hidden",
+          isActive ? "text-white font-medium" : "text-foreground/70 focus:text-foreground",
+        )}
+      />
 
-      {/* Micro-actions toolbar */}
+      {/* Actions — only visible on hover/active */}
       <div
         className={cn(
-          "flex items-center gap-0.5 shrink-0 transition-all duration-150",
-          isActive
-            ? "opacity-100 scale-100"
-            : "opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100",
+          "flex items-center gap-0.5 shrink-0 transition-all duration-100",
+          isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
         )}
       >
         <Button
           variant="ghost"
           size="icon"
-          className="h-5.5 w-5.5 rounded text-muted-foreground hover:text-white hover:bg-white/10 transition-colors"
+          className="h-5 w-5 rounded text-muted-foreground hover:text-white hover:bg-white/10"
           onClick={(e) => {
             e.stopPropagation();
             onSeek();
           }}
         >
-          <IconPlayerPlay className="h-3 w-3" />
+          <RiPlayLine className="h-2.5 w-2.5" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-5.5 w-5.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+          className="h-5 w-5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
         >
-          <IconTrash className="h-3 w-3" />
+          <RiDeleteBinLine className="h-2.5 w-2.5" />
         </Button>
       </div>
     </div>

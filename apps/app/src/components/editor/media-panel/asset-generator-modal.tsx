@@ -8,27 +8,27 @@ import { useGeneratedStore } from "@/stores/generated-store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
-  IconVideo,
-  IconPhoto,
-  IconUser,
-  IconMicrophone,
-  IconMusic,
-  IconWaveSine,
-  IconSparkles,
-  IconSettings,
-  IconDeviceMobile,
-  IconClock,
-  IconChevronDown,
-  IconArrowUp,
-  IconX,
-} from "@tabler/icons-react";
+  RiArrowUpLine,
+  RiArrowDownSLine,
+  RiTimeLine,
+  RiCellphoneLine,
+  RiSettings3Line,
+  RiImage2Line,
+  RiMicLine,
+  RiMusic2Line,
+  RiSparkling2Line,
+  RiUserLine,
+  RiVideoLine,
+  RiPulseLine,
+  RiCloseLine,
+} from "@remixicon/react";
 
 export type GenerateAssetType = "video" | "image" | "lip-sync" | "voiceover" | "music" | "sfx";
 
 interface AssetTypeOption {
   id: GenerateAssetType;
   label: string;
-  icon: React.FC<{ className?: string; size?: number; stroke?: number }>;
+  icon: React.ComponentType<any>;
   placeholder: string;
 }
 
@@ -36,37 +36,37 @@ const ASSET_TYPES: AssetTypeOption[] = [
   {
     id: "video",
     label: "Video",
-    icon: IconVideo,
+    icon: RiVideoLine,
     placeholder: "Describe your video idea...",
   },
   {
     id: "image",
     label: "Image",
-    icon: IconPhoto,
+    icon: RiImage2Line,
     placeholder: "Describe the image you want...",
   },
   {
     id: "lip-sync",
     label: "Lip Sync",
-    icon: IconUser,
+    icon: RiUserLine,
     placeholder: "Character and dialogue for lip sync...",
   },
   {
     id: "voiceover",
     label: "Voiceover",
-    icon: IconMicrophone,
+    icon: RiMicLine,
     placeholder: "Text to convert to voiceover...",
   },
   {
     id: "music",
     label: "Music",
-    icon: IconMusic,
+    icon: RiMusic2Line,
     placeholder: "Music mood or style...",
   },
   {
     id: "sfx",
     label: "SFX",
-    icon: IconWaveSine,
+    icon: RiPulseLine,
     placeholder: "Describe the sound effect...",
   },
 ];
@@ -158,7 +158,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
           <div className="flex items-center justify-between">
             <DialogTitle className="text-base font-semibold">Generate Asset</DialogTitle>
             <Button variant="ghost" size="icon" className="size-6" onClick={handleClose}>
-              <IconX size={16} />
+              <RiCloseLine size={16} />
             </Button>
           </div>
         </DialogHeader>
@@ -171,7 +171,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={currentTypeOption.placeholder}
               className={cn(
-                "w-full min-h-[120px] resize-none rounded-xl border bg-transparent p-4 text-sm",
+                "w-full min-h-[120px] resize-none border bg-transparent p-4 text-sm",
                 "border-border/50 bg-secondary/30 placeholder:text-muted-foreground/50",
                 "focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/10",
                 "transition-all",
@@ -191,14 +191,14 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
               <Popover open={typeOpen} onOpenChange={setTypeOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="secondary" size="sm" className="h-8 gap-1 px-2 text-xs">
-                    <CurrentIcon className="size-3.5" stroke={1.5} />
-                    <IconChevronDown className="size-3" stroke={1.5} />
+                    <CurrentIcon className="size-3.5" />
+                    <RiArrowDownSLine className="size-3" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
                   side="top"
                   align="start"
-                  className="p-1.5 w-44 bg-popover border border-border shadow-lg rounded-xl text-popover-foreground"
+                  className="p-1.5 w-44 bg-popover border border-border shadow-lg text-popover-foreground"
                 >
                   {ASSET_TYPES.map((option) => {
                     const isSelected = selectedType === option.id;
@@ -212,13 +212,13 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                           setTypeOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center gap-2 px-2.5 py-2 text-xs rounded-lg transition-colors",
+                          "w-full flex items-center gap-2 px-2.5 py-2 text-xs transition-colors",
                           isSelected
                             ? "bg-primary/10 text-primary font-medium"
                             : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
                         )}
                       >
-                        <OptionIcon className="size-3.5" stroke={1.5} />
+                        <OptionIcon className="size-3.5" />
                         <span>{option.label}</span>
                       </button>
                     );
@@ -230,14 +230,14 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
               <Popover open={modelOpen} onOpenChange={setModelOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                    <IconSettings className="size-3.5" stroke={1.5} />
-                    <IconChevronDown className="size-3" stroke={1.5} />
+                    <RiSettings3Line className="size-3.5" />
+                    <RiArrowDownSLine className="size-3" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
                   side="top"
                   align="start"
-                  className="p-1.5 w-40 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                  className="p-1.5 w-40 bg-popover border border-border shadow-lg text-xs"
                 >
                   {MODELS.map((m) => (
                     <button
@@ -247,7 +247,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                         setModelOpen(false);
                       }}
                       className={cn(
-                        "w-full flex items-center px-2.5 py-2 rounded-lg transition-colors text-left",
+                        "w-full flex items-center px-2.5 py-2 transition-colors text-left",
                         selectedModel === m
                           ? "bg-primary/10 text-primary font-medium"
                           : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -264,13 +264,13 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                 <Popover open={ratioOpen} onOpenChange={setRatioOpen}>
                   <PopoverTrigger asChild>
                     <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                      <IconDeviceMobile className="size-3.5" stroke={1.5} />
-                      <IconChevronDown className="size-3" stroke={1.5} />
+                      <RiCellphoneLine className="size-3.5" />
+                      <RiArrowDownSLine className="size-3" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
                     side="top"
-                    className="p-1.5 w-20 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                    className="p-1.5 w-20 bg-popover border border-border shadow-lg text-xs"
                   >
                     {RATIOS.map((r) => (
                       <button
@@ -280,7 +280,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                           setRatioOpen(false);
                         }}
                         className={cn(
-                          "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                          "w-full px-2.5 py-2 transition-colors text-center",
                           selectedRatio === r
                             ? "bg-primary/10 text-primary font-medium"
                             : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -298,13 +298,13 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                 <Popover open={durationOpen} onOpenChange={setDurationOpen}>
                   <PopoverTrigger asChild>
                     <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
-                      <IconClock className="size-3.5" stroke={1.5} />
-                      <IconChevronDown className="size-3" stroke={1.5} />
+                      <RiTimeLine className="size-3.5" />
+                      <RiArrowDownSLine className="size-3" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
                     side="top"
-                    className="p-1.5 w-20 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                    className="p-1.5 w-20 bg-popover border border-border shadow-lg text-xs"
                   >
                     {DURATIONS.map((d) => (
                       <button
@@ -314,7 +314,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                           setDurationOpen(false);
                         }}
                         className={cn(
-                          "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                          "w-full px-2.5 py-2 transition-colors text-center",
                           selectedDuration === d
                             ? "bg-primary/10 text-primary font-medium"
                             : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -333,12 +333,12 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                   <PopoverTrigger asChild>
                     <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
                       <span className="font-medium text-foreground">{quantity}</span>
-                      <IconChevronDown className="size-3" stroke={1.5} />
+                      <RiArrowDownSLine className="size-3" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
                     side="top"
-                    className="p-1.5 w-16 bg-popover border border-border shadow-lg rounded-xl text-xs"
+                    className="p-1.5 w-16 bg-popover border border-border shadow-lg text-xs"
                   >
                     {[1, 2, 3, 4].map((q) => (
                       <button
@@ -348,7 +348,7 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
                           setQuantityOpen(false);
                         }}
                         className={cn(
-                          "w-full px-2.5 py-2 rounded-lg transition-colors text-center",
+                          "w-full px-2.5 py-2 transition-colors text-center",
                           quantity === q
                             ? "bg-primary/10 text-primary font-medium"
                             : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
@@ -365,16 +365,16 @@ export function AssetGeneratorModal({ open, onOpenChange }: AssetGeneratorModalP
             {/* Right - Actions */}
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={handleSurpriseMe}>
-                <IconSparkles className="size-3.5 mr-1" stroke={1.5} />
+                <RiSparkling2Line className="size-3.5 mr-1" />
                 Surprise me
               </Button>
               <Button
                 size="icon"
-                className="size-8 rounded-full bg-foreground hover:bg-foreground/90 text-background"
+                className="size-8 bg-foreground hover:bg-foreground/90 text-background"
                 onClick={handleGenerate}
                 disabled={loading || !prompt.trim()}
               >
-                <IconArrowUp className="w-4 h-4" />
+                <RiArrowUpLine className="w-4 h-4" />
                 <span className="sr-only">Generate</span>
               </Button>
             </div>

@@ -12,18 +12,18 @@ import type { schema } from "@openvideo/db";
 // Infer Space type from the Drizzle schema (matches what tRPC returns)
 type Space = typeof schema.space.$inferSelect;
 import {
-  IconArrowLeft,
-  IconUpload,
-  IconFileText,
-  IconVideo,
-  IconPhoto,
-  IconMusic,
-  IconPlus,
-  IconTrash,
-  IconRefresh,
-  IconDots,
-  IconPencil,
-} from "@tabler/icons-react";
+  RiArrowLeftLine,
+  RiRefreshLine,
+  RiMoreLine,
+  RiFileTextLine,
+  RiImage2Line,
+  RiMusic2Line,
+  RiPencilLine,
+  RiAddLine,
+  RiDeleteBinLine,
+  RiUploadLine,
+  RiVideoLine,
+} from "@remixicon/react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,8 +43,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useDirector } from "@/hooks/use-director";
-import { ChatPanel } from "@/components/shared/chat-panel";
-import { ChatHeader } from "@/components/shared/chat-header";
+import { AgentMessages } from "@/components/editor/right-panel/agent/messages";
+import { AgentHeader } from "@/components/editor/right-panel/agent/header";
+import { AgentInput } from "@/components/editor/right-panel/agent/agent-input";
 import { useAssetsStore, type ProjectFile } from "@/stores/assets-store";
 import { getPresignedConfig, uploadFileWithConfig } from "@/lib/upload-utils";
 import { generateThumbnail } from "@/lib/thumbnail-generator";
@@ -296,13 +297,13 @@ export default function ProjectView({ projectId }: { projectId: string }) {
   const getFileIcon = (type: string) => {
     switch (type) {
       case "video":
-        return IconVideo;
+        return RiVideoLine;
       case "image":
-        return IconPhoto;
+        return RiImage2Line;
       case "audio":
-        return IconMusic;
+        return RiMusic2Line;
       default:
-        return IconFileText;
+        return RiFileTextLine;
     }
   };
 
@@ -314,7 +315,7 @@ export default function ProjectView({ projectId }: { projectId: string }) {
         <div className="flex items-center justify-between p-4 w-full">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => router.push("/home")}>
-              <IconArrowLeft className="size-4" />
+              <RiArrowLeftLine className="size-4" />
             </Button>
             <div>
               <div className="flex items-center gap-2">
@@ -325,7 +326,7 @@ export default function ProjectView({ projectId }: { projectId: string }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
-                <IconDots className="size-4" />
+                <RiMoreLine className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -335,14 +336,14 @@ export default function ProjectView({ projectId }: { projectId: string }) {
                   setIsRenaming(true);
                 }}
               >
-                <IconPencil className="mr-2 size-4" />
+                <RiPencilLine className="mr-2 size-4" />
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setDeleteDialogOpen(true)}
                 className="text-destructive"
               >
-                <IconTrash className="mr-2 size-4" />
+                <RiDeleteBinLine className="mr-2 size-4" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -363,7 +364,7 @@ export default function ProjectView({ projectId }: { projectId: string }) {
               onClick={() => document.getElementById("file-upload")?.click()}
               disabled={isUploading || !project}
             >
-              <IconPlus className="mr-1 size-4" />
+              <RiAddLine className="mr-1 size-4" />
               Add
             </Button>
           </div>
@@ -377,14 +378,14 @@ export default function ProjectView({ projectId }: { projectId: string }) {
                 </div>
               ) : files.length === 0 ? (
                 <div className="text-center py-12">
-                  <IconFileText className="size-10 text-muted-foreground/40 mx-auto mb-3" />
+                  <RiFileTextLine className="size-10 text-muted-foreground/40 mx-auto mb-3" />
                   <p className="text-sm text-muted-foreground mb-4">No assets yet</p>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => document.getElementById("file-upload")?.click()}
                   >
-                    <IconUpload className="mr-2 size-4" />
+                    <RiUploadLine className="mr-2 size-4" />
                     Upload files
                   </Button>
                 </div>
@@ -498,19 +499,19 @@ export default function ProjectView({ projectId }: { projectId: string }) {
                                   className="size-6 opacity-0 group-hover:opacity-100 transition-opacity absolute top-1.5 right-1.5 bg-black/50 hover:bg-black/70 text-white border-0 z-30"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <IconDots className="size-3" />
+                                  <RiMoreLine className="size-3" />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => handleResyncFile(file.id)}>
-                                  <IconRefresh className="mr-2 size-4" />
+                                  <RiRefreshLine className="mr-2 size-4" />
                                   Resync
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => handleDeleteFile(file.id)}
                                   className="text-destructive"
                                 >
-                                  <IconTrash className="mr-2 size-4" />
+                                  <RiDeleteBinLine className="mr-2 size-4" />
                                   Delete
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
@@ -537,26 +538,27 @@ export default function ProjectView({ projectId }: { projectId: string }) {
 
         {/* Right: Workspace with Chat */}
         <div className="w-[480px] flex flex-col min-w-0 border-l bg-card">
-          <ChatHeader isConnected={true} />
-          <div className="flex-1 overflow-hidden">
-            <ChatPanel
-              messages={chatMessages}
-              isThinking={isThinking}
-              input={chatInput}
-              onInputChange={setChatInput}
-              onSend={handleSendMessage}
-              placeholder="Ask, Search or Chat..."
-              emptyState={
-                <div className="p-6">
-                  <div className="max-w-lg font-regular text-sm">
-                    Fresh project — describe what you want to see, or let&apos;s brainstorm about
-                    where to start.
-                  </div>
+          <AgentHeader />
+          <AgentMessages
+            messages={chatMessages}
+            isThinking={isThinking}
+            emptyState={
+              <div className="p-6">
+                <div className="max-w-lg font-regular text-sm">
+                  Fresh project — describe what you want to see, or let&apos;s brainstorm about
+                  where to start.
                 </div>
-              }
-              className="h-full"
-            />
-          </div>
+              </div>
+            }
+            className="flex-1 min-h-0 overflow-hidden"
+          />
+          <AgentInput
+            value={chatInput}
+            onChange={setChatInput}
+            onSend={handleSendMessage}
+            placeholder="Ask, Search or Chat..."
+            disabled={isThinking}
+          />
         </div>
       </div>
 

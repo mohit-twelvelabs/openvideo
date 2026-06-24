@@ -1,7 +1,4 @@
-import { IconAlertTriangle, IconUser, IconPhoto } from "@tabler/icons-react";
-import type { Icon as TablerIcon } from "@tabler/icons-react";
-
-export type Icon = TablerIcon;
+import React from "react";
 
 type SVGIconProps = React.SVGProps<SVGSVGElement>;
 
@@ -51,9 +48,6 @@ export const LogoIcons = {
       />
     </svg>
   ),
-  user: IconUser,
-  video: IconPhoto,
-  warning: IconAlertTriangle,
   discord: ({ ...props }: SVGIconProps) => (
     <svg
       viewBox="0 0 256 199"

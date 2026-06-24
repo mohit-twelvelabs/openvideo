@@ -42,7 +42,7 @@ Tracks are horizontal lanes on the timeline that contain clips. They stack visua
 interface ITrack {
   id: string;
   name: string;
-  clips: string[]; // Array of clip IDs
+  clipIds: string[]; // Array of clip IDs
   locked?: boolean; // Prevent editing
   hidden?: boolean; // Hide from view
 }
@@ -80,7 +80,7 @@ Clips are stored in a flat `Record<string, AnyClip>` for O(1) lookup. Each track
 // A track references them
 {
   id: "track_1",
-  clips: ["clip_abc123", "clip_def456"]
+  clipIds: ["clip_abc123", "clip_def456"]
 }
 ```
 
@@ -102,7 +102,7 @@ const FRAME_30FPS = 33_333; // ~33ms at 30fps
 core.execute({
   id: nanoid(),
   type: "playback.seek",
-  payload: { time: 5 * SECOND }, // 5 seconds
+  payload: 5 * SECOND, // 5 seconds
 });
 ```
 
@@ -144,7 +144,7 @@ const videoClips = Object.values(state.clips).filter((c) => c.type === "Video");
 // Check if a time has any clips
 const hasClipAtTime = (time: number) =>
   state.tracks.some((track) =>
-    track.clips.some((clipId) => {
+    track.clipIds.some((clipId) => {
       const clip = state.clips[clipId];
       return time >= clip.timing.display.from && time <= clip.timing.display.to;
     }),
@@ -175,8 +175,10 @@ The `scale` state controls timeline zoom and pan:
 
 ```ts
 interface IScaleState {
-  zoom: number; // Pixels per microsecond
-  pan: number; // Horizontal scroll offset (px)
+  zoom: number;
+  unit: number;
+  segments: number;
+  index: number;
 }
 
 // Zoom in

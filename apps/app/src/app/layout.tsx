@@ -2,13 +2,15 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TRPCProvider } from "@/components/providers/trpc-provider";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Outfit } from "next/font/google";
+import { Geist, Geist_Mono, Figtree, Albert_Sans, Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit-sans" });
+const figtreeHeading = Figtree({ subsets: ["latin"], variable: "--font-heading" });
 
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree-sans" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter-sans" });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -91,7 +93,13 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(geistMono.variable, "font-sans", outfit.variable)}
+      className={cn(
+        geistMono.variable,
+        figtree.variable,
+        inter.variable,
+        figtreeHeading.variable,
+        "font-sans",
+      )}
     >
       <head />
       <body className={`antialiased dark`}>

@@ -58,7 +58,7 @@ const text = await core.clip.add({
   text: "Hello World",
   style: {
     fontSize: 72,
-    fill: "#ffffff",
+    color: "#ffffff",
     fontFamily: "Inter",
   },
 });
@@ -398,7 +398,7 @@ core.clip.update(clipId, {
 ```ts
 core.clip.update(clipId, {
   transform: {
-    flip: { horizontal: true, vertical: false },
+    flip: { x: true, y: false },
   },
 });
 ```

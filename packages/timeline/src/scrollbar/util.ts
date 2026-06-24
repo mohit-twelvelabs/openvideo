@@ -107,18 +107,17 @@ export const makeMouseWheel =
         const vpt = canvas.viewportTransform.slice(0) as TMat2D;
         const pointer = wheelEvent.viewportPoint;
 
-        vpt[4] = vpt[4] + (pointer.x - vpt[4]) * (1 - newZoom / oldZoom);
+        // Zoom-to-point: keep the world-space position under the cursor fixed.
+        // Since tScale repositions objects (vpt[0] stays 1), the world-space x
+        // under the cursor scales by newZoom/oldZoom after setScale runs.
+        const worldX = pointer.x - vpt[4];
+        vpt[4] = pointer.x - worldX * (newZoom / oldZoom);
 
-        const limitedVpt = limitViewport(
-          canvas,
-          vpt,
-          options.offsetX ?? 0,
-          options.offsetY ?? 0,
-          options.extraMarginX ?? 200,
-          options.extraMarginY ?? 200,
-        );
-
-        canvas.setViewportTransform(limitedVpt);
+        // Y axis: no change — timeline zoom is horizontal only.
+        // Skip limitViewport here: object positions are stale (setScale hasn't
+        // run yet), so clamping against old bounds causes incorrect drift.
+        // The viewport will be properly bounded after setScale repositions objects.
+        canvas.setViewportTransform(vpt);
         if (options.onZoom) options.onZoom(newZoom);
       }
       canvas.requestRenderAll();

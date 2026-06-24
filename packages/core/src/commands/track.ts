@@ -10,6 +10,7 @@ export const addTrackHandler: CommandHandler<Partial<ITrack>> = (state, command)
     type: payload?.type || "Video",
     clipIds: payload?.clipIds || [],
     accepts: payload?.accepts,
+    ...(payload?.config ? { config: payload.config } : {}),
   };
 
   return [

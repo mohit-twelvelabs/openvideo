@@ -313,6 +313,8 @@ export class TimelineModel {
       ) {
         (interactionManager.activeTransformer as any).updateBounds();
       }
+      // Refresh hit area when dimensions change
+      interactionManager.refreshClipHitArea(clip);
     };
     clip.on("propsChange", onPropsChange);
     this.studio.clipListeners.set(clip, onPropsChange);
@@ -373,7 +375,6 @@ export class TimelineModel {
     } else {
       const meta = await clip.ready;
 
-      // Renderer (Video/Image)
       if (meta.width > 0 && meta.height > 0) {
         const container = this.studio.clipsNormalContainer!;
         // Simple logic as both branches did the same thing in previous code

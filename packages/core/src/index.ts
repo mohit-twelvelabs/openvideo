@@ -2,6 +2,8 @@ export type {
   IProject,
   IProjectSettings,
   ITrack,
+  ITrackConfig,
+  ITrackCaptionConfig,
   AnyClip,
   IBaseClip,
   IClipTiming,
@@ -13,13 +15,18 @@ export type {
   ICaptionClip,
   ITransitionClip,
   IEffectClip,
+  IShapeClip,
+  IShapeStyle,
   ICaptionStyle,
   ICaptionColors,
+  ICaptionWordStyle,
+  ICaptionWordAnimation,
   ICaptionWord,
   IDisplay,
   ITrim,
   IFlip,
   ClipType,
+  ShapeType,
   IScaleState,
 } from "./types";
 export {
@@ -48,6 +55,7 @@ import { registerDefaultHandlers } from "./commands/index";
 registerDefaultHandlers();
 export { loadClip } from "./utils/load-item";
 export * from "./utils/patch";
+export { generateId } from "./utils/id";
 export { nanoid } from "nanoid";
 export * from "./utils/caption-utils";
 export { CoreConfig } from "./config";

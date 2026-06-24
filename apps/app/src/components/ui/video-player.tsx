@@ -2,15 +2,15 @@
 
 import { cva, type VariantProps } from "class-variance-authority";
 import {
-  IconMaximize,
-  IconMinimize,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconPlayerSkipBack,
-  IconPlayerSkipForward,
-  IconVolume2,
-  IconVolumeOff,
-} from "@tabler/icons-react";
+  RiFullscreenExitLine,
+  RiFullscreenLine,
+  RiPauseLine,
+  RiPlayLine,
+  RiSkipBackLine,
+  RiSkipForwardLine,
+  RiVolumeUpLine,
+  RiVolumeMuteLine,
+} from "@remixicon/react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -300,9 +300,9 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                   type="button"
                 >
                   {isPlaying ? (
-                    <IconPlayerPause aria-hidden="true" className="size-6" />
+                    <RiPauseLine aria-hidden="true" className="size-6" />
                   ) : (
-                    <IconPlayerPlay aria-hidden="true" className="size-6" />
+                    <RiPlayLine aria-hidden="true" className="size-6" />
                   )}
                 </button>
               </div>
@@ -359,7 +359,7 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                         }}
                         type="button"
                       >
-                        <IconPlayerSkipBack aria-hidden="true" className="size-4" />
+                        <RiSkipBackLine aria-hidden="true" className="size-4" />
                       </button>
                       <button
                         aria-label={isPlaying ? "Pause" : "Play"}
@@ -371,9 +371,9 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                         type="button"
                       >
                         {isPlaying ? (
-                          <IconPlayerPause aria-hidden="true" className="size-4" />
+                          <RiPauseLine aria-hidden="true" className="size-4" />
                         ) : (
-                          <IconPlayerPlay aria-hidden="true" className="size-4" />
+                          <RiPlayLine aria-hidden="true" className="size-4" />
                         )}
                       </button>
                       <button
@@ -385,7 +385,7 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                         }}
                         type="button"
                       >
-                        <IconPlayerSkipForward aria-hidden="true" className="size-4" />
+                        <RiSkipForwardLine aria-hidden="true" className="size-4" />
                       </button>
                       <div className="group/volume flex items-center gap-2">
                         <button
@@ -398,9 +398,9 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                           type="button"
                         >
                           {isMuted || volume === 0 ? (
-                            <IconVolumeOff aria-hidden="true" className="size-4" />
+                            <RiVolumeMuteLine aria-hidden="true" className="size-4" />
                           ) : (
-                            <IconVolume2 aria-hidden="true" className="size-4" />
+                            <RiVolumeUpLine aria-hidden="true" className="size-4" />
                           )}
                         </button>
                         <div className="w-0 overflow-hidden transition-all group-hover/volume:w-20 motion-safe:duration-200">
@@ -443,9 +443,9 @@ const VideoPlayer = React.forwardRef<HTMLVideoElement, VideoPlayerProps>(
                         type="button"
                       >
                         {isFullscreen ? (
-                          <IconMinimize aria-hidden="true" className="size-4" />
+                          <RiFullscreenExitLine aria-hidden="true" className="size-4" />
                         ) : (
-                          <IconMaximize aria-hidden="true" className="size-4" />
+                          <RiFullscreenLine aria-hidden="true" className="size-4" />
                         )}
                       </button>
                     </div>

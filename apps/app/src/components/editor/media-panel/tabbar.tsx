@@ -3,32 +3,49 @@
 import { cn } from "@/lib/utils";
 import { type Tab, tabs, useMediaPanelStore } from "./store";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useStudioStore } from "@/stores/studio-store";
 
 export function TabBar() {
-  const { activeTab, setActiveTab } = useMediaPanelStore();
+  const { activeTab, setActiveTab, isOpen, setIsOpen } = useMediaPanelStore();
+  const { selectedClips, setSelectedClips } = useStudioStore();
+  const hasSelection = selectedClips.length > 0;
 
   return (
-    <div className="relative flex flex-col items-center py-1 px-1 gap-1">
-      <div className="flex flex-col items-center gap-1">
+    <div className="relative flex items-center border-b h-12 bg-background shrink-0">
+      <div className="flex items-center justify-center py-2 px-2 gap-1 w-full overflow-x-auto scrollbar-hidden">
         {(Object.keys(tabs) as Tab[]).map((tabKey) => {
           const tab = tabs[tabKey];
-          const isActive = activeTab === tabKey;
+          const isActive = activeTab === tabKey && isOpen && !hasSelection;
           return (
             <div
               className={cn(
-                "flex items-center justify-center flex-none h-9 w-9 cursor-pointer rounded-sm transition-all duration-200",
+                "flex items-center justify-center flex-none cursor-pointer transition-all duration-200 h-8 w-8",
                 isActive
-                  ? "bg-white/10 text-white"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-white",
+                  ? "bg-accent text-accent-foreground"
+                  : "text-accent-foreground/80 hover:bg-accent hover:text-accent-foreground",
               )}
-              onClick={() => setActiveTab(tabKey)}
+              onClick={() => {
+                if (hasSelection) {
+                  setSelectedClips([]);
+                  setActiveTab(tabKey);
+                  setIsOpen(true);
+                } else if (activeTab === tabKey && isOpen) {
+                  setIsOpen(false);
+                } else {
+                  setActiveTab(tabKey);
+                }
+              }}
               key={tabKey}
             >
               <Tooltip delayDuration={10}>
                 <TooltipTrigger asChild>
-                  <tab.icon className="size-5" />
+                  {isActive ? (
+                    <tab.activeIcon className="size-[18px]" />
+                  ) : (
+                    <tab.icon className="size-[18px]" />
+                  )}
                 </TooltipTrigger>
-                <TooltipContent side="right" align="center" sideOffset={8}>
+                <TooltipContent side="bottom" align="center" sideOffset={8}>
                   {tab.label}
                 </TooltipContent>
               </Tooltip>

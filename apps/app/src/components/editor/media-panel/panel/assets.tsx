@@ -1,30 +1,29 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useStudioStore } from "@/stores/studio-store";
 import { core } from "@/lib/project";
 import {
-  IconSearch,
-  IconTrash,
-  IconMusic,
-  IconLoader2,
-  IconPhoto,
-  IconInfoCircle,
-  IconFilter,
-  IconVideo,
-  IconPlus,
-  IconFile,
-  IconClock,
-  IconLink,
-  IconRefresh,
-  IconUpload,
-  IconSparkles,
-  IconDots,
-} from "@tabler/icons-react";
+  RiRefreshLine,
+  RiLoader5Line,
+  RiTimeLine,
+  RiMoreLine,
+  RiFile3Line,
+  RiFilterLine,
+  RiImage2Line,
+  RiInformationLine,
+  RiLink,
+  RiSearchLine,
+  RiMusic2Line,
+  RiAddLine,
+  RiSparkling2Line,
+  RiDeleteBinLine,
+  RiVideoLine,
+} from "@remixicon/react";
 import type { MediaType } from "@/types/media";
-import { useAssetUpload } from "@/hooks/use-asset-upload";
+import { UploadModal } from "../upload-modal";
 import { trpc } from "@/lib/trpc";
 import Draggable from "@/components/shared/draggable";
 import { AssetGeneratorModal } from "../asset-generator-modal";
@@ -34,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useProjectStore } from "@/stores/project-store";
 import { useAssetsStore, type ProjectFile } from "@/stores/assets-store";
 import { Badge } from "@/components/ui/badge";
@@ -154,11 +154,11 @@ function AssetCard({
 
   const preview =
     asset.type === "image" ? (
-      <div className="w-20 aspect-square rounded-md overflow-hidden shadow-xl border-2 border-primary">
+      <div className="w-20 aspect-square overflow-hidden shadow-xl border-2 border-primary">
         <img src={asset.thumbnailSrc || asset.src} className="w-full h-full object-cover" />
       </div>
     ) : asset.type === "video" ? (
-      <div className="w-20 aspect-video rounded-md overflow-hidden shadow-xl border-2 border-primary bg-background">
+      <div className="w-20 aspect-video overflow-hidden shadow-xl border-2 border-primary bg-background">
         {asset.thumbnailSrc ? (
           <img src={asset.thumbnailSrc} className="w-full h-full object-cover" />
         ) : (
@@ -166,8 +166,8 @@ function AssetCard({
         )}
       </div>
     ) : (
-      <div className="w-20 aspect-square rounded-md overflow-hidden shadow-xl border-2 border-primary bg-secondary flex items-center justify-center">
-        <IconMusic size={24} className="text-primary" />
+      <div className="w-20 aspect-square overflow-hidden shadow-xl border-2 border-primary bg-secondary flex items-center justify-center">
+        <RiMusic2Line size={24} className="text-primary" />
       </div>
     );
 
@@ -192,18 +192,18 @@ function AssetCard({
     <Draggable data={draggableData} renderCustomPreview={preview}>
       <div
         className="flex flex-col gap-1.5 group cursor-pointer"
-        onClick={() => !isTemp && onSelect(asset)}
+        onClick={() => !isTemp && onAdd(asset)}
       >
-        <div className="relative aspect-square rounded-xl overflow-hidden bg-secondary/30 border border-border/40 group-hover:border-border transition-all duration-200 flex items-center justify-center select-none shadow-sm group-hover:shadow-md group-hover:scale-[1.02]">
+        <div className="relative aspect-square overflow-hidden bg-secondary/15 border border-border/30 group-hover:border-border/60 group-hover:bg-secondary/25 transition-all duration-300 flex items-center justify-center select-none shadow-[0_2px_8px_-3px_rgba(0,0,0,0.3)] group-hover:shadow-[0_8px_16px_-6px_rgba(0,0,0,0.5)] group-hover:scale-[1.02]">
           {/* Media Type Icon & In Use Badge (Top Left) */}
           <div className="absolute top-1.5 left-1.5 flex items-center gap-1 z-10">
-            <div className="p-1 rounded-md bg-background/80 backdrop-blur-md text-foreground flex items-center justify-center pointer-events-none">
-              {asset.type === "image" && <IconPhoto size={11} strokeWidth={2.5} />}
-              {asset.type === "video" && <IconVideo size={11} strokeWidth={2.5} />}
-              {asset.type === "audio" && <IconMusic size={11} strokeWidth={2.5} />}
+            <div className="p-1 bg-background/80 backdrop-blur-md text-foreground flex items-center justify-center pointer-events-none border border-border/10 shadow-sm">
+              {asset.type === "image" && <RiImage2Line size={11} strokeWidth={2.5} />}
+              {asset.type === "video" && <RiVideoLine size={11} strokeWidth={2.5} />}
+              {asset.type === "audio" && <RiMusic2Line size={11} strokeWidth={2.5} />}
             </div>
             {isInUse && (
-              <div className="px-1.5 py-0.5 rounded-md bg-primary text-[8px] text-primary-foreground font-semibold">
+              <div className="px-1.5 py-0.5 bg-primary text-[8px] text-primary-foreground font-semibold shadow-sm">
                 In Use
               </div>
             )}
@@ -242,24 +242,26 @@ function AssetCard({
             <div className="w-full h-full flex flex-col items-center justify-center bg-secondary/20 relative gap-1.5 px-3">
               {asset.type === "audio" && !isTemp && (
                 <div className="flex items-center gap-0.5 h-8 px-2 opacity-40">
-                  <span className="w-[1.5px] h-2 bg-foreground/45 rounded-full" />
-                  <span className="w-[1.5px] h-4 bg-foreground/45 rounded-full" />
-                  <span className="w-[1.5px] h-6 bg-foreground/60 rounded-full" />
-                  <span className="w-[1.5px] h-3 bg-foreground/50 rounded-full" />
-                  <span className="w-[1.5px] h-5 bg-foreground/70 rounded-full" />
-                  <span className="w-[1.5px] h-7 bg-foreground rounded-full" />
-                  <span className="w-[1.5px] h-5 bg-foreground/80 rounded-full" />
-                  <span className="w-[1.5px] h-6 bg-foreground/60 rounded-full" />
-                  <span className="w-[1.5px] h-4 bg-foreground/50 rounded-full" />
-                  <span className="w-[1.5px] h-5 bg-foreground/70 rounded-full" />
-                  <span className="w-[1.5px] h-2 bg-foreground/45 rounded-full" />
+                  <span className="w-[1.5px] h-2 bg-foreground/45" />
+                  <span className="w-[1.5px] h-4 bg-foreground/45" />
+                  <span className="w-[1.5px] h-6 bg-foreground/60" />
+                  <span className="w-[1.5px] h-3 bg-foreground/50" />
+                  <span className="w-[1.5px] h-5 bg-foreground/70" />
+                  <span className="w-[1.5px] h-7 bg-foreground" />
+                  <span className="w-[1.5px] h-5 bg-foreground/80" />
+                  <span className="w-[1.5px] h-6 bg-foreground/60" />
+                  <span className="w-[1.5px] h-4 bg-foreground/50" />
+                  <span className="w-[1.5px] h-5 bg-foreground/70" />
+                  <span className="w-[1.5px] h-2 bg-foreground/45" />
                 </div>
               )}
 
               {/* Uploading Status Overlay */}
               {isUploading ? (
-                <div className="flex flex-col items-center gap-1.5 w-full">
-                  <IconLoader2 className="animate-spin text-primary size-5" />
+                <div className="flex flex-col items-center gap-2 w-full px-3">
+                  <div className="p-2 bg-primary/10 text-primary">
+                    <RiLoader5Line className="animate-spin size-4" />
+                  </div>
                   <div className="text-[10px] font-semibold text-muted-foreground text-center">
                     {asset.uploadProgress !== undefined && asset.uploadProgress !== null ? (
                       asset.uploadProgress === 100 ? (
@@ -274,7 +276,7 @@ function AssetCard({
                   {asset.uploadProgress !== undefined &&
                     asset.uploadProgress !== null &&
                     asset.uploadProgress < 100 && (
-                      <div className="w-full h-1 bg-border rounded-full overflow-hidden">
+                      <div className="w-full h-1 bg-border/50 overflow-hidden">
                         <div
                           className="h-full bg-primary transition-all duration-300"
                           style={{ width: `${asset.uploadProgress}%` }}
@@ -286,79 +288,86 @@ function AssetCard({
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <div className="flex flex-col items-center gap-1">
+                      <div className="flex flex-col items-center gap-1.5">
                         <Badge
                           variant="destructive"
-                          className="text-[9px] h-4 px-1.5 gap-1 hover:bg-destructive"
+                          className="text-[9px] h-5 px-2 gap-1 hover:bg-destructive shadow-sm"
                         >
-                          <IconInfoCircle size={10} />
+                          <RiInformationLine size={10} />
                           Failed
                         </Badge>
-                        <span className="text-[9px] text-destructive max-w-[80px] truncate text-center">
+                        <span className="text-[9px] text-destructive/85 max-w-[80px] truncate text-center font-medium">
                           {asset.indexingError || "Error indexing"}
                         </span>
                       </div>
                     </TooltipTrigger>
-                    <TooltipContent className="bg-popover border border-border text-foreground p-2 rounded-lg max-w-[200px] text-xs">
+                    <TooltipContent className="bg-popover border border-border text-foreground p-2 max-w-[200px] text-xs">
                       {asset.indexingError ||
                         "An error occurred during indexing pipeline processing."}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-              ) : asset.indexingStatus === "completed" /* No badge for completed audio */ ? null : (
-                /* Simplified to just "Analyzing" for all indexing states */
+              ) : asset.indexingStatus === "pending" || asset.indexingStatus === "processing" ? (
+                /* Simplified to just "Analyzing" for active indexing states */
                 <div className="flex flex-col items-center gap-1.5 w-full">
-                  <IconLoader2 className="animate-spin text-amber-500 size-4" />
+                  <div className="p-2 bg-amber-500/10 text-amber-500 animate-pulse">
+                    <RiLoader5Line className="animate-spin size-4" />
+                  </div>
                   <div className="text-[10px] font-semibold text-muted-foreground text-center">
                     Analyzing
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
 
           {/* Indexing status overlay (on preview) */}
-          {showPreview && asset.indexingStatus !== "completed" && (
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center z-20 px-3">
-              {asset.indexingStatus === "failed" ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex flex-col items-center gap-1">
-                        <Badge
-                          variant="destructive"
-                          className="text-[9px] h-5 px-2 gap-1 hover:bg-destructive"
-                        >
-                          <IconInfoCircle size={10} />
-                          Failed
-                        </Badge>
-                        <span className="text-[9px] text-destructive-foreground/85 max-w-[80px] truncate text-center font-medium">
-                          {asset.indexingError || "Error indexing"}
-                        </span>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-popover border border-border text-foreground p-2 rounded-lg max-w-[200px] text-xs">
-                      {asset.indexingError ||
-                        "An error occurred during indexing pipeline processing."}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : (
-                /* Simplified to just "Analyzing" for all indexing states */
-                <div className="flex flex-col items-center gap-1.5 w-full">
-                  <IconLoader2 className="animate-spin text-amber-500 size-4" />
-                  <div className="text-[10px] font-semibold text-white/90 text-center">
-                    Analyzing
+          {showPreview &&
+            (asset.indexingStatus === "pending" ||
+              asset.indexingStatus === "processing" ||
+              asset.indexingStatus === "failed") && (
+              <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center z-20 px-3 transition-opacity duration-300">
+                {asset.indexingStatus === "failed" ? (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="flex flex-col items-center gap-1.5">
+                          <Badge
+                            variant="destructive"
+                            className="text-[9px] h-5 px-2 gap-1 hover:bg-destructive"
+                          >
+                            <RiInformationLine size={10} />
+                            Failed
+                          </Badge>
+                          <span className="text-[9px] text-destructive-foreground/85 max-w-[80px] truncate text-center font-medium">
+                            {asset.indexingError || "Error indexing"}
+                          </span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent className="bg-popover border border-border text-foreground p-2 max-w-[200px] text-xs">
+                        {asset.indexingError ||
+                          "An error occurred during indexing pipeline processing."}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ) : (
+                  /* Simplified to just "Analyzing" for all indexing states */
+                  <div className="flex flex-col items-center gap-1.5 w-full">
+                    <div className="p-2 bg-amber-500/20 text-amber-400">
+                      <RiLoader5Line className="animate-spin size-4" />
+                    </div>
+                    <div className="text-[10px] font-semibold text-white/90 text-center">
+                      Analyzing
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
           {/* Duration Badge & Info Button */}
           {(asset.type === "video" || asset.type === "audio") && asset.duration && (
             <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 z-10">
-              <span className="px-1.5 py-0.5 rounded-md bg-background/80 backdrop-blur-md text-[9px] text-foreground font-semibold">
+              <span className="px-1.5 py-0.5 bg-background/80 backdrop-blur-md text-[9px] text-foreground font-semibold shadow-sm border border-border/10">
                 {formatDuration(asset.duration)}
               </span>
             </div>
@@ -372,10 +381,10 @@ function AssetCard({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="absolute top-1.5 right-1.5 p-1 rounded-md bg-background/80 backdrop-blur-md opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 transition-all duration-200 hover:bg-secondary hover:text-foreground hover:scale-110 z-20"
+                    className="absolute top-1.5 right-1.5 p-1 bg-background/80 backdrop-blur-md opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 transition-all duration-200 hover:bg-secondary hover:text-foreground hover:scale-110 z-20"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <IconDots size={12} className="text-foreground" />
+                    <RiMoreLine size={12} className="text-foreground" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-32 py-2">
@@ -412,13 +421,13 @@ function AssetCard({
               {/* Add/Plus Button (Bottom Right) */}
               <button
                 type="button"
-                className="absolute bottom-1.5 right-1.5 p-1 rounded-md bg-primary text-primary-foreground opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-primary/90 hover:scale-110 z-20 shadow-md flex items-center justify-center"
+                className="absolute bottom-1.5 right-1.5 p-1 bg-primary text-primary-foreground opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-primary/90 hover:scale-110 z-20 shadow-md flex items-center justify-center"
                 onClick={(e) => {
                   e.stopPropagation();
                   onAdd(asset);
                 }}
               >
-                <IconPlus size={10} strokeWidth={3} />
+                <RiAddLine size={10} strokeWidth={3} />
               </button>
             </>
           )}
@@ -453,10 +462,10 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
   const [isLoaded, setIsLoaded] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [isGeneratorModalOpen, setIsGeneratorModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   // AI Semantic Search State
-  const [isSemanticMode, setIsSemanticMode] = useState(false);
+  const isSemanticMode = true;
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
   // Debounce semantic search query
@@ -596,17 +605,6 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
     };
   }, [refetchAssets]);
 
-  const { uploadFiles, isUploading } = useAssetUpload({
-    spaceId,
-    onComplete: () => {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-  });
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    uploadFiles(e.target.files);
-  };
-
   // Handle delete
   const handleDelete = async (id: string) => {
     if (!spaceId) return;
@@ -707,135 +705,102 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
   if (!isLoaded || isAssetsStoreLoading) {
     return (
       <div className="h-full flex items-center justify-center">
-        <IconLoader2 className="animate-spin text-muted-foreground" size={24} />
+        <RiLoader5Line className="animate-spin text-muted-foreground" size={24} />
       </div>
     );
   }
 
   return (
     <div className="h-full flex flex-col relative">
-      <input
-        type="file"
-        ref={fileInputRef}
-        className="hidden"
-        accept="image/*,video/*,audio/*"
-        multiple
-        onChange={handleFileUpload}
-      />
+      <UploadModal open={isUploadModalOpen} onOpenChange={setIsUploadModalOpen} spaceId={spaceId} />
 
       {/* ── Uploads area (scrollable) ── */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        {/* Search, Filter, Generate, Upload Row (always visible) */}
-        <div className="flex items-center gap-2 w-full px-4 py-3">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-0">
-            <IconSearch
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              placeholder={isSemanticMode ? "Find quotes or topics..." : "Search assets..."}
-              className="w-full h-9 pl-9 pr-3 text-[13px] bg-secondary/50 border border-border/60 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border focus:bg-background transition-all"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+        {/* Search, Filter, Upload Row (always visible) */}
+        <div className="flex flex-col gap-2 px-4 py-3 border-b border-border/40 bg-background/20 backdrop-blur-md">
+          {/* Row 1: Search, Filter & Upload */}
+          <div className="flex items-center gap-2 w-full">
+            {/* Search Input Container using shadcn components */}
+            <InputGroup>
+              <InputGroupAddon align="inline-start">
+                <RiSearchLine size={14} className="text-muted-foreground" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Find quotes or topics..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="text-[13px] placeholder:text-muted-foreground/70"
+              />
+            </InputGroup>
 
-          {/* AI Search Toggle */}
-          <Button
-            variant={isSemanticMode ? "default" : "outline"}
-            size="sm"
-            onClick={() => setIsSemanticMode(!isSemanticMode)}
-            className={`h-9 px-3 gap-1.5 text-xs rounded-lg transition-all shrink-0 ${
-              isSemanticMode
-                ? "bg-gradient-to-r from-violet-600/95 to-indigo-600/95 hover:from-violet-600 hover:to-indigo-600 text-white shadow-md shadow-violet-500/10 border-none font-semibold"
-                : "bg-secondary/50 hover:bg-secondary border-border/60 text-muted-foreground hover:text-foreground font-medium"
-            }`}
-            title="AI Semantic Search (find specific quotes or topics)"
-          >
-            <IconSparkles size={14} className={isSemanticMode ? "animate-pulse" : ""} />
-            <span>AI Search</span>
-          </Button>
-
-          {/* Filter Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-9 w-9 p-0 shrink-0 bg-secondary/50 hover:bg-secondary border-border/60 text-foreground flex items-center justify-center rounded-lg transition-colors"
-              >
-                <IconFilter size={15} />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="border-border bg-popover text-popover-foreground rounded-xl w-36"
-            >
-              {[
-                { value: "all", label: "All Assets" },
-                { value: "image", label: "Images" },
-                { value: "video", label: "Videos" },
-                { value: "audio", label: "Audio" },
-              ].map((option) => (
-                <DropdownMenuItem
-                  key={option.value}
-                  onClick={() => setFilterType(option.value as any)}
-                  className="flex items-center justify-between px-3 py-2 text-[13px] font-medium hover:bg-secondary/50 rounded-lg cursor-pointer"
+            {/* Filter Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="h-9 w-9 p-0 shrink-0 bg-secondary/30 hover:bg-secondary border-border/40 text-foreground flex items-center justify-center transition-colors"
                 >
-                  <span>{option.label}</span>
-                  {filterType === option.value && (
-                    <div className="size-1.5 rounded-full bg-foreground" />
-                  )}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <RiFilterLine size={15} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-border bg-popover text-popover-foreground w-36"
+              >
+                {[
+                  { value: "all", label: "All Assets" },
+                  { value: "image", label: "Images" },
+                  { value: "video", label: "Videos" },
+                  { value: "audio", label: "Audio" },
+                ].map((option) => (
+                  <DropdownMenuItem
+                    key={option.value}
+                    onClick={() => setFilterType(option.value as any)}
+                    className="flex items-center justify-between px-3 py-2 text-[13px] font-medium hover:bg-secondary/50 cursor-pointer"
+                  >
+                    <span>{option.label}</span>
+                    {filterType === option.value && <div className="size-1.5 bg-foreground" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          {/* Generate Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 px-3 text-xs border-border/60 bg-secondary/50 hover:bg-secondary text-foreground"
-            onClick={() => setIsGeneratorModalOpen(true)}
-          >
-            <IconSparkles size={14} />
-            <span>Generate</span>
-          </Button>
-
-          {/* Upload Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 px-3 text-xs border-border/60 bg-secondary/50 hover:bg-secondary text-foreground"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <IconUpload size={14} />
-            <span>Upload</span>
-          </Button>
+            {/* Upload Button */}
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 p-0 shrink-0 bg-secondary/30 hover:bg-secondary border-border/40 text-foreground flex items-center justify-center transition-colors"
+              onClick={() => setIsUploadModalOpen(true)}
+            >
+              <RiAddLine size={16} />
+            </Button>
+          </div>
         </div>
 
         {files.length === 0 ? (
-          /* Empty state */
-          <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
-            <div className="mb-4 text-muted-foreground">
-              <IconPhoto size={24} strokeWidth={1.5} />
+          /* Empty state - styled like captions.tsx */
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none">
+            <div className="flex flex-col items-center justify-center pb-12">
+              <div className="size-16 bg-secondary/30 flex items-center justify-center mb-4">
+                <RiImage2Line size={24} strokeWidth={1.5} className="text-muted-foreground" />
+              </div>
+              <h3 className="text-sm font-bold text-foreground mb-1.5">No Assets Yet</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-[210px] text-center">
+                Drag and drop your assets here, or use the buttons above to upload or generate.
+              </p>
             </div>
-            <h3 className="text-sm font-bold text-foreground mb-1.5">No Assets Yet</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-[210px]">
-              Drag and drop your assets here, or use the buttons above to upload or generate.
-            </p>
           </div>
         ) : isSemanticMode && searchQuery.trim().length >= 3 ? (
           /* AI Semantic Search Results */
           <ScrollArea className="flex-1 px-4">
             {isSemanticFetching ? (
               <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
-                <IconLoader2 className="animate-spin text-violet-500" size={24} />
+                <RiLoader5Line className="animate-spin text-primary" size={24} />
                 <span className="text-xs">Searching with Gemini AI...</span>
               </div>
             ) : !semanticResults || semanticResults.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2 text-muted-foreground text-center">
-                <IconSparkles size={28} className="text-violet-500 opacity-40 animate-pulse" />
+                <RiSparkling2Line size={28} className="text-primary opacity-40 animate-pulse" />
                 <span className="text-sm font-semibold text-foreground/80">
                   No AI matches found
                 </span>
@@ -871,18 +836,18 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                   return (
                     <div
                       key={`${result.assetId}-${result.startMs}-${result.endMs}`}
-                      className="group flex flex-col gap-2 p-3 bg-secondary/20 hover:bg-secondary/40 border border-border/40 hover:border-violet-500/30 rounded-xl transition-all duration-200 cursor-pointer shadow-sm relative overflow-hidden"
+                      className="group flex flex-col gap-2 p-3 bg-secondary/20 hover:bg-secondary/40 border border-border/40 hover:border-primary/30 transition-all duration-200 cursor-pointer shadow-sm relative overflow-hidden"
                       onClick={() => setSelectedAssetId(result.assetId)}
                     >
                       {/* Match score label */}
                       <div className="absolute top-2.5 right-2.5">
-                        <span className="text-[10px] font-semibold text-violet-400 bg-violet-500/10 px-1.5 py-0.5 rounded-full border border-violet-500/20">
+                        <span className="text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 border border-primary/20">
                           {percentageScore}% match
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <div className="relative size-12 rounded-lg overflow-hidden bg-background shrink-0 flex items-center justify-center border border-border/50">
+                        <div className="relative size-12 overflow-hidden bg-background shrink-0 flex items-center justify-center border border-border/50">
                           {result.assetType === "image" ? (
                             <img
                               src={visualAsset.thumbnailSrc || result.src}
@@ -902,7 +867,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                               />
                             )
                           ) : (
-                            <IconMusic size={20} className="text-violet-500" />
+                            <RiMusic2Line size={20} className="text-primary" />
                           )}
                         </div>
 
@@ -912,7 +877,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                           </h4>
                           {timestampStr && (
                             <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5 font-mono">
-                              <IconClock size={10} />
+                              <RiTimeLine size={10} />
                               <span>{timestampStr}</span>
                             </div>
                           )}
@@ -920,7 +885,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                       </div>
 
                       {result.matchedText && (
-                        <div className="text-xs text-muted-foreground bg-background/40 p-2 rounded-lg italic border-l-2 border-violet-500/40 line-clamp-2">
+                        <div className="text-xs text-muted-foreground bg-background/40 p-2 italic border-l-2 border-primary/40 line-clamp-2">
                           "{result.matchedText}"
                         </div>
                       )}
@@ -929,20 +894,20 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="h-7 px-2 text-[10px] text-violet-400 hover:text-violet-300 hover:bg-violet-500/10 gap-1 rounded-md"
+                          className="h-7 px-2 text-[10px] text-primary hover:text-primary/80 hover:bg-primary/10 gap-1"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedAssetId(result.assetId);
                           }}
                         >
-                          <IconInfoCircle size={12} />
+                          <RiInformationLine size={12} />
                           Details
                         </Button>
 
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="h-7 px-2.5 text-[10px] text-violet-400 hover:text-violet-300 hover:bg-violet-500/10 gap-1 rounded-md"
+                          className="h-7 px-2.5 text-[10px] text-primary hover:text-primary/80 hover:bg-primary/10 gap-1"
                           onClick={(e) => {
                             e.stopPropagation();
                             addItemToCanvas({
@@ -952,7 +917,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                             });
                           }}
                         >
-                          <IconPlus size={11} strokeWidth={2.5} />
+                          <RiAddLine size={11} strokeWidth={2.5} />
                           Add Trimmed Segment
                         </Button>
                       </div>
@@ -966,13 +931,13 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
           /* With assets: grid */
           <ScrollArea className="flex-1 px-4">
             {isSemanticMode && searchQuery.trim().length > 0 && searchQuery.trim().length < 3 && (
-              <div className="text-[11px] text-amber-500 font-medium mb-3 px-1 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-center animate-pulse">
+              <div className="text-[11px] text-amber-500 font-medium mb-3 px-1 py-1.5 bg-amber-500/10 border border-amber-500/20 text-center animate-pulse">
                 Type 3+ characters to search with AI...
               </div>
             )}
             {filteredAssets.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
-                <IconPhoto size={28} className="opacity-40" />
+                <RiImage2Line size={28} className="opacity-40" />
                 <span className="text-xs">No matches found.</span>
               </div>
             ) : (
@@ -1014,20 +979,20 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                   <img
                     src={selectedAsset.src}
                     alt={selectedAsset.name}
-                    className="max-w-full max-h-[420px] object-contain rounded-md shadow-xl"
+                    className="max-w-full max-h-[420px] object-contain shadow-xl"
                   />
                 )}
                 {selectedAsset.type === "video" && (
                   <video
                     src={selectedAsset.src}
                     controls
-                    className="max-w-full max-h-[420px] object-contain rounded-md shadow-xl"
+                    className="max-w-full max-h-[420px] object-contain shadow-xl"
                   />
                 )}
                 {selectedAsset.type === "audio" && (
                   <div className="flex flex-col items-center justify-center gap-4">
-                    <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center">
-                      <IconMusic size={28} className="text-primary" />
+                    <div className="size-16 bg-primary/10 flex items-center justify-center">
+                      <RiMusic2Line size={28} className="text-primary" />
                     </div>
                     <audio src={selectedAsset.src} controls className="w-48" />
                   </div>
@@ -1078,7 +1043,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                 <div className="flex flex-col gap-3 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground flex items-center gap-2">
-                      <IconFile size={14} />
+                      <RiFile3Line size={14} />
                       File Size
                     </span>
                     <span className="font-medium font-mono">{formatBytes(selectedAsset.size)}</span>
@@ -1087,7 +1052,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                   {selectedAsset.duration && (
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground flex items-center gap-2">
-                        <IconClock size={14} />
+                        <RiTimeLine size={14} />
                         Duration
                       </span>
                       <span className="font-medium font-mono">
@@ -1098,7 +1063,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
 
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground flex items-center gap-2">
-                      <IconLink size={14} />
+                      <RiLink size={14} />
                       Source
                     </span>
                     <a
@@ -1125,12 +1090,12 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                     <AlertTitle className="text-xs flex items-center gap-2">
                       {selectedAsset.indexingStatus === "failed" ? (
                         <>
-                          <IconInfoCircle size={12} />
+                          <RiInformationLine size={12} />
                           Indexing Failed
                         </>
                       ) : (
                         <>
-                          <IconLoader2 size={12} className="animate-spin" />
+                          <RiLoader5Line size={12} className="animate-spin" />
                           Indexing
                         </>
                       )}
@@ -1174,7 +1139,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                       setSelectedAssetId(null);
                     }}
                   >
-                    <IconPlus data-icon="inline-start" />
+                    <RiAddLine data-icon="inline-start" />
                     Add to Timeline
                   </Button>
                   <div className="flex gap-2">
@@ -1192,7 +1157,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                         selectedAsset.indexingStatus === "processing"
                       }
                     >
-                      <IconRefresh
+                      <RiRefreshLine
                         data-icon="inline-start"
                         className={
                           selectedAsset.indexingStatus === "processing" ? "animate-spin" : ""
@@ -1208,7 +1173,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
                         setSelectedAssetId(null);
                       }}
                     >
-                      <IconTrash data-icon="inline-start" />
+                      <RiDeleteBinLine data-icon="inline-start" />
                       Delete
                     </Button>
                   </div>

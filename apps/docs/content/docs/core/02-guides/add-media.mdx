@@ -198,7 +198,7 @@ const title = await core.clip.prepare({
     fontFamily: "Inter",
     fontWeight: "bold",
     color: "#ffffff",
-    textAlign: "center",
+    align: "center",
     textShadow: "0 2px 4px rgba(0,0,0,0.5)",
   },
 });
@@ -337,7 +337,7 @@ const preloadVideos = async (srcs: string[]) => {
 core.execute({
   id: nanoid(),
   type: "clip.remove",
-  payload: { clipId: "clip_123" },
+  payload: { ids: ["clip_123"] },
 });
 
 // In the command handler or event listener:

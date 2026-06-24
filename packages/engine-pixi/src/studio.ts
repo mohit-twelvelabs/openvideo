@@ -20,7 +20,7 @@ import { Video } from "./clips/video-clip";
 import { Effect } from "./clips/effect-clip";
 import { PixiSpriteRenderer, updateSpriteTransform } from "./sprite/pixi-sprite-renderer";
 import { type ProjectJSON } from "./json-serialization";
-import { Transformer } from "./transfomer/transformer";
+import { Transformer } from "./transformer/transformer";
 import type { EffectKey } from "./effect/glsl/gl-effect";
 import { makeEffect } from "./effect/effect";
 import { makeTransition } from "./transition/transition";
@@ -41,7 +41,8 @@ export interface IStudioOpts {
   width: number;
   height: number;
   fps?: number;
-  backgroundColor?: string;
+  backgroundColor?: string; // Outside workspace backdrop color
+  artboardColor?: string; // Artboard background color
   canvas?: HTMLCanvasElement;
   interactivity?: boolean;
   spacing?: number;
@@ -108,26 +109,6 @@ export interface StudioTrack {
   clipIds: string[];
 }
 
-/**
- * Interactive preview studio for clips with playback controls
- * Useful for previewing clips before rendering with Compositor
- *
- * @example
- * const studio = new Studio({
- *   width: 1280,
- *   height: 720,
- *   fps: 30,
- *   backgroundColor: '#000'
- * });
- *
- * await studio.addClip(spr1);
- * await studio.addClip(spr2);
- * studio.play();
- *
- * studio.on('selection:created', ({ selected }) => {
- *   console.log('Selection created', selected);
- * });
- */
 import { SelectionManager } from "./studio/selection-manager";
 import { Transport } from "./studio/transport";
 import { TimelineModel } from "./studio/timeline-model";
@@ -283,6 +264,7 @@ export class Studio extends EventEmitter<StudioEvents> {
     this.opts = {
       fps: 30,
       backgroundColor: "#000000",
+      artboardColor: "#000000",
       interactivity: true,
       spacing: 0,
       allowZoom: false,
@@ -594,6 +576,9 @@ export class Studio extends EventEmitter<StudioEvents> {
     });
     this.pixiApp = app;
 
+    // Sync current background color to the renderer in case it changed during asynchronous initialization
+    app.renderer.background.color = this.hexToNumber(this.opts.backgroundColor);
+
     // Trigger initial render to avoid black screen
     app.render();
 
@@ -610,7 +595,9 @@ export class Studio extends EventEmitter<StudioEvents> {
 
     // Create background for Artboard (in clip container)
     this.artboardBg = new Graphics();
-    this.artboardBg.rect(0, 0, this.opts.width, this.opts.height).fill({ color: 0x000000 });
+    this.artboardBg
+      .rect(0, 0, this.opts.width, this.opts.height)
+      .fill({ color: this.hexToNumber(this.opts.artboardColor) });
     this.artboard.addChild(this.artboardBg);
 
     // Initialize Clip Container (Masked Content)
@@ -714,7 +701,7 @@ export class Studio extends EventEmitter<StudioEvents> {
   }
 
   /**
-   * Update the background color of the studio
+   * Update the background color of the studio (applies to the outside area)
    */
   public setBackgroundColor(color: string) {
     this.opts.backgroundColor = color;
@@ -728,12 +715,36 @@ export class Studio extends EventEmitter<StudioEvents> {
     this.updateFrame(this.currentTime);
   }
 
+  /**
+   * Update the artboard background color of the studio (applies to the video frame itself)
+   */
+  public setArtboardColor(color: string) {
+    this.opts.artboardColor = color;
+    const colorNum = this.hexToNumber(color);
+
+    if (this.artboardBg) {
+      this.artboardBg
+        .clear()
+        .rect(0, 0, this.opts.width, this.opts.height)
+        .fill({ color: colorNum });
+    }
+
+    if (this.pixiApp) {
+      this.pixiApp.render();
+    }
+
+    this.updateFrame(this.currentTime);
+  }
+
   public updateDimensions(width: number, height: number) {
     this.opts.width = width;
     this.opts.height = height;
 
     if (this.artboardBg) {
-      this.artboardBg.clear().rect(0, 0, width, height).fill({ color: 0x000000 });
+      this.artboardBg
+        .clear()
+        .rect(0, 0, width, height)
+        .fill({ color: this.hexToNumber(this.opts.artboardColor) });
     }
     if (this.artboardMask) {
       this.artboardMask.clear().rect(0, 0, width, height).fill({ color: 0xffffff });
@@ -1426,15 +1437,18 @@ export class Studio extends EventEmitter<StudioEvents> {
    * regardless of the current viewport zoom.
    *
    * @param timeMs Time in milliseconds
+   * @param options.transparent If true, the artboard background fill is
+   *   hidden so the resulting PNG has a transparent background.
    * @returns Base64 data-URL string (e.g. "data:image/png;base64,...")
    *
    * @example
    * await studio.ready;
    * const frame = await studio.renderFrame(1500); // frame at 1.5 s
+   * const transparent = await studio.renderFrame(1500, { transparent: true });
    * const img = document.createElement('img');
    * img.src = frame;
    */
-  public async renderFrame(timeMs: number): Promise<string> {
+  public async renderFrame(timeMs: number, options?: { transparent?: boolean }): Promise<string> {
     await this.ready;
     if (!this.pixiApp || !this.artboard) {
       throw new Error(
@@ -1458,11 +1472,45 @@ export class Studio extends EventEmitter<StudioEvents> {
     this.artboard.x = 0;
     this.artboard.y = 0;
 
+    // Hide the artboard background fill when transparency is requested.
+    const transparent = options?.transparent ?? false;
+    if (transparent && this.artboardBg) {
+      this.artboardBg.visible = false;
+    }
+
+    // Render into a fixed-size texture so the output always matches the
+    // project's configured width × height, even when the background fill is
+    // hidden and the artboard's visible bounds would otherwise shrink to
+    // only the content.
+    const renderTexture = RenderTexture.create({
+      width: this.opts.width,
+      height: this.opts.height,
+    });
+
+    // Make the renderer background transparent when requested so the
+    // render-texture clear color has alpha 0.
+    const prevBgAlpha = this.pixiApp.renderer.background.alpha;
+    if (transparent) {
+      this.pixiApp.renderer.background.alpha = 0;
+    }
+
     let base64: string;
     try {
-      base64 = await (this.pixiApp.renderer.extract as any).base64(this.artboard, "image/png", 1);
+      this.pixiApp.renderer.render({
+        container: this.artboard,
+        target: renderTexture,
+        clear: true,
+      });
+      base64 = await (this.pixiApp.renderer.extract as any).base64(renderTexture, "image/png", 1);
     } finally {
+      renderTexture.destroy();
       // Always restore the original artboard layout
+      if (transparent) {
+        this.pixiApp.renderer.background.alpha = prevBgAlpha;
+      }
+      if (transparent && this.artboardBg) {
+        this.artboardBg.visible = true;
+      }
       this.artboard.scale.set(prevScale.x, prevScale.y);
       this.artboard.x = prevX;
       this.artboard.y = prevY;
@@ -1470,6 +1518,33 @@ export class Studio extends EventEmitter<StudioEvents> {
     }
 
     return base64;
+  }
+
+  /**
+   * Alias for {@link renderFrame} with support for the current playhead.
+   * Captures a single frame as a base64-encoded PNG.
+   *
+   * @param timeMs Optional time in milliseconds, or an options object. If
+   *   omitted, the current playhead position is used.
+   * @param options.transparent If true, the artboard background fill is
+   *   hidden so the resulting PNG has a transparent background.
+   * @returns Base64 data-URL string (e.g. "data:image/png;base64,...")
+   *
+   * @example
+   * await studio.ready;
+   * const currentFrame = await studio.snapshot();              // current playhead
+   * const frameAt2s    = await studio.snapshot(2000);          // explicit timestamp
+   * const transparent  = await studio.snapshot({ transparent: true }); // current frame, transparent
+   * const transparent2s = await studio.snapshot(2000, { transparent: true });
+   */
+  public async snapshot(timeMs?: number | { transparent?: boolean }): Promise<string>;
+  public async snapshot(
+    timeMs?: number | { transparent?: boolean },
+    options?: { transparent?: boolean },
+  ): Promise<string> {
+    const opts = typeof timeMs === "number" ? options : timeMs;
+    const ms = typeof timeMs === "number" ? timeMs : undefined;
+    return this.renderFrame(ms ?? this.currentTime / 1000, opts);
   }
 
   /**
@@ -1948,7 +2023,14 @@ export class Studio extends EventEmitter<StudioEvents> {
           }
         }
 
-        // Traditional path: Get frame data
+        // Shape clip: Set renderer before getting frame
+        if (clip.type === "Shape") {
+          const shapeClip = clip as any;
+          if (this.pixiApp?.renderer && typeof shapeClip.setRenderer === "function") {
+            shapeClip.setRenderer(this.pixiApp.renderer);
+          }
+        }
+
         const { video: frameVideo } = await clip.getFrame(relativeTime);
 
         // Update renderer with new frame
@@ -2329,6 +2411,8 @@ export class Studio extends EventEmitter<StudioEvents> {
       maskGraphics.roundRect(-w / 2, -h / 2, w, h, Math.min(borderRadius, w / 2, h / 2));
       maskGraphics.fill({ color: 0xffffff, alpha: 1 });
       rootContainer.addChild(maskGraphics);
+      // Force mask update by resetting the mask property
+      tempSprite.mask = null;
       tempSprite.mask = maskGraphics;
     }
 

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
-import { IconPlus, IconDots, IconTrash, IconFolder } from "@tabler/icons-react";
+import { RiMoreLine, RiFolderLine, RiAddLine, RiDeleteBinLine } from "@remixicon/react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -54,14 +54,14 @@ function ProjectCard({ project, onDelete }: ProjectCardProps) {
     >
       {/* Thumbnail area - square like asset grid */}
       <div className="aspect-square bg-secondary/30 flex items-center justify-center relative">
-        <IconFolder className="size-10 text-muted-foreground/40" strokeWidth={1.5} />
+        <RiFolderLine className="size-10 text-muted-foreground/40" strokeWidth={1.5} />
 
         {/* Actions overlay */}
         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
               <Button variant="secondary" size="icon" className="size-7 shadow-sm">
-                <IconDots className="size-3.5" />
+                <RiMoreLine className="size-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -72,7 +72,7 @@ function ProjectCard({ project, onDelete }: ProjectCardProps) {
                 }}
                 className="text-destructive"
               >
-                <IconTrash className="mr-2 size-4" />
+                <RiDeleteBinLine className="mr-2 size-4" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -174,9 +174,9 @@ export default function ProjectsView() {
 
   return (
     <>
-      <main className="min-h-screen bg-card w-full flex flex-col">
+      <main className="min-h-screen w-full flex flex-col">
         {/* Header - matching editor style */}
-        <div className="h-12 flex items-center px-4 justify-between border-b sticky top-0 z-10 bg-card">
+        <div className="h-12 flex items-center px-4 justify-between border-b sticky top-0 z-10">
           <div className="flex items-center gap-3">
             {isMobile && (
               <Button size="icon" variant="ghost" onClick={toggleSidebar} className="size-8 -ml-2">
@@ -200,7 +200,7 @@ export default function ProjectsView() {
             <h1 className="text-sm font-semibold">My Projects</h1>
           </div>
           <Button onClick={handleCreateClick} disabled={isCreating} size="sm">
-            <IconPlus className="size-4 mr-1.5" />
+            <RiAddLine className="size-4 mr-1.5" />
             New Project
           </Button>
         </div>
@@ -215,14 +215,14 @@ export default function ProjectsView() {
           ) : projects.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-[60vh] text-center">
               <div className="p-4 rounded-xl bg-secondary/50 mb-4">
-                <IconFolder className="size-8 text-muted-foreground/60" strokeWidth={1.5} />
+                <RiFolderLine className="size-8 text-muted-foreground/60" strokeWidth={1.5} />
               </div>
               <h3 className="font-medium mb-1">No projects yet</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 Create your first project to get started
               </p>
               <Button onClick={handleCreateClick} disabled={isCreating} size="sm">
-                <IconPlus className="size-4 mr-1.5" />
+                <RiAddLine className="size-4 mr-1.5" />
                 Create Project
               </Button>
             </div>
