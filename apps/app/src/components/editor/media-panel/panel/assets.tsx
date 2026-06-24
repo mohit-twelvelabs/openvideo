@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useStudioStore } from "@/stores/studio-store";
@@ -23,7 +23,7 @@ import {
   RiVideoLine,
 } from "@remixicon/react";
 import type { MediaType } from "@/types/media";
-import { useAssetUpload } from "@/hooks/use-asset-upload";
+import { UploadModal } from "../upload-modal";
 import { trpc } from "@/lib/trpc";
 import Draggable from "@/components/shared/draggable";
 import { AssetGeneratorModal } from "../asset-generator-modal";
@@ -192,7 +192,7 @@ function AssetCard({
     <Draggable data={draggableData} renderCustomPreview={preview}>
       <div
         className="flex flex-col gap-1.5 group cursor-pointer"
-        onClick={() => !isTemp && onSelect(asset)}
+        onClick={() => !isTemp && onAdd(asset)}
       >
         <div className="relative aspect-square overflow-hidden bg-secondary/15 border border-border/30 group-hover:border-border/60 group-hover:bg-secondary/25 transition-all duration-300 flex items-center justify-center select-none shadow-[0_2px_8px_-3px_rgba(0,0,0,0.3)] group-hover:shadow-[0_8px_16px_-6px_rgba(0,0,0,0.5)] group-hover:scale-[1.02]">
           {/* Media Type Icon & In Use Badge (Top Left) */}
@@ -307,8 +307,8 @@ function AssetCard({
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-              ) : asset.indexingStatus === "completed" /* No badge for completed audio */ ? null : (
-                /* Simplified to just "Analyzing" for all indexing states */
+              ) : asset.indexingStatus === "pending" || asset.indexingStatus === "processing" ? (
+                /* Simplified to just "Analyzing" for active indexing states */
                 <div className="flex flex-col items-center gap-1.5 w-full">
                   <div className="p-2 bg-amber-500/10 text-amber-500 animate-pulse">
                     <RiLoader5Line className="animate-spin size-4" />
@@ -317,49 +317,52 @@ function AssetCard({
                     Analyzing
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
 
           {/* Indexing status overlay (on preview) */}
-          {showPreview && asset.indexingStatus !== "completed" && (
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center z-20 px-3 transition-opacity duration-300">
-              {asset.indexingStatus === "failed" ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex flex-col items-center gap-1.5">
-                        <Badge
-                          variant="destructive"
-                          className="text-[9px] h-5 px-2 gap-1 hover:bg-destructive"
-                        >
-                          <RiInformationLine size={10} />
-                          Failed
-                        </Badge>
-                        <span className="text-[9px] text-destructive-foreground/85 max-w-[80px] truncate text-center font-medium">
-                          {asset.indexingError || "Error indexing"}
-                        </span>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-popover border border-border text-foreground p-2 max-w-[200px] text-xs">
-                      {asset.indexingError ||
-                        "An error occurred during indexing pipeline processing."}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : (
-                /* Simplified to just "Analyzing" for all indexing states */
-                <div className="flex flex-col items-center gap-1.5 w-full">
-                  <div className="p-2 bg-amber-500/20 text-amber-400">
-                    <RiLoader5Line className="animate-spin size-4" />
+          {showPreview &&
+            (asset.indexingStatus === "pending" ||
+              asset.indexingStatus === "processing" ||
+              asset.indexingStatus === "failed") && (
+              <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center z-20 px-3 transition-opacity duration-300">
+                {asset.indexingStatus === "failed" ? (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="flex flex-col items-center gap-1.5">
+                          <Badge
+                            variant="destructive"
+                            className="text-[9px] h-5 px-2 gap-1 hover:bg-destructive"
+                          >
+                            <RiInformationLine size={10} />
+                            Failed
+                          </Badge>
+                          <span className="text-[9px] text-destructive-foreground/85 max-w-[80px] truncate text-center font-medium">
+                            {asset.indexingError || "Error indexing"}
+                          </span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent className="bg-popover border border-border text-foreground p-2 max-w-[200px] text-xs">
+                        {asset.indexingError ||
+                          "An error occurred during indexing pipeline processing."}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ) : (
+                  /* Simplified to just "Analyzing" for all indexing states */
+                  <div className="flex flex-col items-center gap-1.5 w-full">
+                    <div className="p-2 bg-amber-500/20 text-amber-400">
+                      <RiLoader5Line className="animate-spin size-4" />
+                    </div>
+                    <div className="text-[10px] font-semibold text-white/90 text-center">
+                      Analyzing
+                    </div>
                   </div>
-                  <div className="text-[10px] font-semibold text-white/90 text-center">
-                    Analyzing
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
           {/* Duration Badge & Info Button */}
           {(asset.type === "video" || asset.type === "audio") && asset.duration && (
@@ -459,7 +462,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
   const [isLoaded, setIsLoaded] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [isGeneratorModalOpen, setIsGeneratorModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   // AI Semantic Search State
   const isSemanticMode = true;
@@ -602,17 +605,6 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
     };
   }, [refetchAssets]);
 
-  const { uploadFiles, isUploading } = useAssetUpload({
-    spaceId,
-    onComplete: () => {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-  });
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    uploadFiles(e.target.files);
-  };
-
   // Handle delete
   const handleDelete = async (id: string) => {
     if (!spaceId) return;
@@ -720,14 +712,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
 
   return (
     <div className="h-full flex flex-col relative">
-      <input
-        type="file"
-        ref={fileInputRef}
-        className="hidden"
-        accept="image/*,video/*,audio/*"
-        multiple
-        onChange={handleFileUpload}
-      />
+      <UploadModal open={isUploadModalOpen} onOpenChange={setIsUploadModalOpen} spaceId={spaceId} />
 
       {/* ── Uploads area (scrollable) ── */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -785,7 +770,7 @@ export default function PanelAssets({ showHeader = true, showGenerator = true }:
               variant="outline"
               size="icon"
               className="h-9 w-9 p-0 shrink-0 bg-secondary/30 hover:bg-secondary border-border/40 text-foreground flex items-center justify-center transition-colors"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => setIsUploadModalOpen(true)}
             >
               <RiAddLine size={16} />
             </Button>

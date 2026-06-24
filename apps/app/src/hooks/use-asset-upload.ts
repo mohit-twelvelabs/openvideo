@@ -17,10 +17,11 @@ interface UploadResult {
 
 interface UseAssetUploadOptions {
   spaceId: string | null;
+  autoIndex?: boolean;
   onComplete?: () => void;
 }
 
-export function useAssetUpload({ spaceId, onComplete }: UseAssetUploadOptions) {
+export function useAssetUpload({ spaceId, autoIndex = true, onComplete }: UseAssetUploadOptions) {
   const [isUploading, setIsUploading] = useState(false);
   const { addFiles, updateFile } = useAssetsStore();
 
@@ -82,7 +83,7 @@ export function useAssetUpload({ spaceId, onComplete }: UseAssetUploadOptions) {
         width: videoInfo?.width,
         height: videoInfo?.height,
         fps: videoInfo?.estimatedFps,
-        autoIndex: true, // Enable workflow processing (conform + index)
+        autoIndex, // Enable workflow processing (conform + index)
       });
 
       // Step 4: Update temp file with real ID
@@ -116,10 +117,10 @@ export function useAssetUpload({ spaceId, onComplete }: UseAssetUploadOptions) {
           : Promise.resolve(),
       ]);
 
-      // Step 6: Clear progress - workflow will handle conform + index
+      // Step 6: Clear progress - workflow will handle conform + index if enabled
       updateFile(newAsset.id, {
         uploadProgress: null,
-        indexingStatus: "pending", // Workflow will update this
+        indexingStatus: autoIndex ? "pending" : null, // Workflow will update this when enabled
       });
 
       return { success: true, fileName: file.name };
@@ -154,7 +155,7 @@ export function useAssetUpload({ spaceId, onComplete }: UseAssetUploadOptions) {
 
       return results;
     },
-    [spaceId, addFiles, updateFile, createAsset, utils, onComplete],
+    [spaceId, autoIndex, addFiles, updateFile, createAsset, utils, onComplete],
   );
 
   return { uploadFiles, isUploading };
