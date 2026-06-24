@@ -6,7 +6,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "Roboto-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -29,6 +29,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-5.png",
+    },
   },
   {
     type: "Text",
@@ -36,13 +39,13 @@ export const TEXT_PRESETS = [
     text: "Simple",
     style: {
       fontSize: 48,
-      fontFamily: "Montserrat-Regular",
-      fontWeight: "700",
+      fontFamily: "Montserrat-Bold",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
       wordWrapWidth: 600,
-      fontUrl: "https://fonts.gstatic.com/s/montserrat/v18/JTUSjIg1_i6t8kCHKm45xW5rygbi49c.ttf",
+      fontUrl: "https://fonts.gstatic.com/s/montserrat/v18/JTURjIg1_i6t8kCHKm45_dJE7g7J_950vCo.ttf",
       color: "#080808",
       background: {
         color: "#FFFFFF",
@@ -65,6 +68,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-1.png",
+    },
   },
   {
     type: "Text",
@@ -73,7 +79,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 48,
       fontFamily: "PTSerif-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -96,6 +102,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-4.png",
+    },
   },
   {
     type: "Text",
@@ -104,7 +113,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 48,
       fontFamily: "SourceCodePro-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -128,6 +137,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-3.png",
+    },
   },
   {
     type: "Text",
@@ -136,7 +148,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "Poppins-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -159,39 +171,11 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
-  },
-  {
-    type: "Text",
-    name: "Editorial Italic",
-    text: "Editorial",
-    style: {
-      fontSize: 80,
-      fontFamily: "Newsreader16pt-Italic",
-      fontWeight: "700",
-      fontStyle: "normal",
-      align: "center",
-      wordWrap: true,
-      wordWrapWidth: 600,
-      fontUrl:
-        "https://fonts.gstatic.com/s/newsreader/v7/cY9kfjOCX1hbuyalUrK439vogqC9yFZCYg7oRZaLP4obnf7fTXglsMwoT-ZAHDWwgECi.ttf",
-      color: "#ffffff",
-    },
-    timing: {
-      display: { from: 0, to: 5000000 },
-      trim: { from: 0, to: 5000000 },
-      duration: 5000000,
-      playbackRate: 1,
-    },
-    transform: {
-      x: 245,
-      y: 890,
-      width: 582,
-      height: 103,
-      angle: 0,
-      opacity: 1,
-      zIndex: 10,
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-2.png",
     },
   },
+
   {
     type: "Text",
     name: "Abril Elegant",
@@ -199,7 +183,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "AbrilFatface-Regular",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -223,6 +207,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-9.png",
+    },
   },
   {
     type: "Text",
@@ -231,7 +218,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "Sora-Light",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -254,39 +241,11 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
-  },
-  {
-    type: "Text",
-    name: "Signature Script",
-    text: "Signature",
-    style: {
-      fontSize: 96,
-      fontFamily: "JustMeAgainDownHere",
-      fontWeight: "700",
-      fontStyle: "normal",
-      align: "center",
-      wordWrap: true,
-      wordWrapWidth: 600,
-      fontUrl:
-        "https://fonts.gstatic.com/s/justmeagaindownhere/v14/MwQmbgXtz-Wc6RUEGNMc0QpRrfUh2hSdBBMoAuwHvqDwc_fg.ttf",
-      color: "#ffffff",
-    },
-    timing: {
-      display: { from: 0, to: 5000000 },
-      trim: { from: 0, to: 5000000 },
-      duration: 5000000,
-      playbackRate: 1,
-    },
-    transform: {
-      x: 240,
-      y: 898,
-      width: 590,
-      height: 192,
-      angle: 0,
-      opacity: 1,
-      zIndex: 10,
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-10.png",
     },
   },
+
   {
     type: "Text",
     name: "Classic Sans",
@@ -294,7 +253,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "WorkSans-Regular",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -318,6 +277,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-6.png",
+    },
   },
   {
     type: "Text",
@@ -326,7 +288,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "BigShouldersDisplay-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -350,6 +312,9 @@ export const TEXT_PRESETS = [
       opacity: 1,
       zIndex: 10,
     },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-8.png",
+    },
   },
   {
     type: "Text",
@@ -358,7 +323,7 @@ export const TEXT_PRESETS = [
     style: {
       fontSize: 96,
       fontFamily: "WorkSans-Bold",
-      fontWeight: "700",
+      fontWeight: "normal",
       fontStyle: "normal",
       align: "center",
       wordWrap: true,
@@ -381,6 +346,9 @@ export const TEXT_PRESETS = [
       angle: 0,
       opacity: 1,
       zIndex: 10,
+    },
+    metadata: {
+      previewUrl: "https://cdn.scenify.io/text-preset-preview/preset-text-7.png",
     },
   },
 ] as const;

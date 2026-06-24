@@ -152,7 +152,7 @@ const Timeline = () => {
       sizesMap: {
         caption: 32,
         shape: 32,
-        text: 32,
+        text: 30,
         effect: 32,
         audio: 36,
         video: 48,

@@ -37,11 +37,11 @@ export default function Editor({
   const [isReady, setIsReady] = useState(false);
   const [isWebCodecsSupported, setIsWebCodecsSupported] = useState(true);
 
-  // useEffect(() => {
-  //   setTimeout(() => {
-  //     core.project.import(data);
-  //   }, 1000);
-  // }, []);
+  useEffect(() => {
+    setTimeout(() => {
+      core.project.import(data);
+    }, 1000);
+  }, []);
 
   // tRPC query for project data
   const { data: projectData } = trpc.space.getById.useQuery(
