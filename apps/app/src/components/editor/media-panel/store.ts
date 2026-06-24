@@ -1,11 +1,8 @@
 import {
-  RiText,
   RiClosedCaptioningLine,
   RiClosedCaptioningFill,
   RiGitMergeLine,
   RiGitMergeFill,
-  RiSparkling2Line,
-  RiSparkling2Fill,
   RiShapesLine,
   RiShapesFill,
   RiFolderOpenLine,
@@ -14,10 +11,12 @@ import {
   RiTBoxFill,
   RiColorFilterLine,
   RiColorFilterFill,
+  RiAiGenerate2Line,
+  RiAiGenerate2Fill,
 } from "@remixicon/react";
 import { create } from "zustand";
 
-export type Tab = "assets" | "text" | "captions" | "effects" | "transitions" | "elements";
+export type Tab = "assets" | "text" | "captions" | "effects" | "transitions" | "elements" | "ai";
 
 export const tabs: {
   [key in Tab]: {
@@ -55,6 +54,11 @@ export const tabs: {
     icon: RiShapesLine,
     activeIcon: RiShapesFill,
     label: "Elements",
+  },
+  ai: {
+    icon: RiAiGenerate2Line,
+    activeIcon: RiAiGenerate2Fill,
+    label: "AI Tools",
   },
 };
 

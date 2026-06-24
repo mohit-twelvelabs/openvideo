@@ -8,6 +8,7 @@ import PanelTransition from "./panel/transition";
 import PanelText from "./panel/text";
 import PanelCaptions from "./panel/captions";
 import PanelElements from "./panel/elements";
+import PanelAi from "./panel/ai";
 
 const viewMap: Record<Tab, React.ReactNode> = {
   assets: <PanelAssets showHeader={false} />,
@@ -16,6 +17,7 @@ const viewMap: Record<Tab, React.ReactNode> = {
   transitions: <PanelTransition />,
   effects: <PanelEffect />,
   elements: <PanelElements />,
+  ai: <PanelAi />,
 };
 
 export function MediaPanel() {
