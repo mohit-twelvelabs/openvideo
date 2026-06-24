@@ -328,6 +328,13 @@ const Timeline = () => {
     if (!container) return;
 
     const handleWheel = (e: WheelEvent) => {
+      // Skip events from the fabric canvas area — those are handled by the canvas's own wheel handler
+      const canvasEl = canvasElRef.current;
+      const canvasWrapper = canvasEl?.closest(".canvas-container") ?? canvasEl?.parentElement;
+      if (canvasWrapper && canvasWrapper.contains(e.target as Node)) {
+        return;
+      }
+
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const isTouchScale = Math.floor(e.deltaY) !== Math.ceil(e.deltaY);
@@ -338,20 +345,21 @@ const Timeline = () => {
         const clampedZoom = Math.max(0.1, Math.min(10, newZoom));
 
         if (oldZoom !== clampedZoom) {
+          // Zoom-to-point: keep the content under the cursor at the same screen position
+          const cursorX =
+            e.clientX -
+            (timelineContainerRef.current?.getBoundingClientRect().left ?? 0) -
+            timelineOffsetX;
+          const newScrollLeft = (scrollLeft + cursorX) * (clampedZoom / oldZoom) - cursorX;
           setScale((prev) => ({ ...prev, zoom: clampedZoom }));
-          const rect = timelineContainerRef.current?.getBoundingClientRect();
-          if (rect) {
-            const cursorX = e.clientX - rect.left - timelineOffsetX;
-            const newScrollLeft =
-              (cursorX + scrollLeft - 16) * (clampedZoom / oldZoom) - (cursorX - 16);
-            onRulerScroll(newScrollLeft);
-          }
+          onRulerScroll(Math.max(0, newScrollLeft));
         }
       } else {
-        const delta = e.shiftKey ? e.deltaY : e.deltaX || e.deltaY;
+        // Horizontal scroll only (timeline doesn't vertically scroll from ruler)
+        const delta = e.shiftKey ? e.deltaY : e.deltaX;
         if (delta !== 0) {
           e.preventDefault();
-          onRulerScroll(scrollLeft + delta);
+          onRulerScroll(Math.max(0, scrollLeft + delta));
         }
       }
     };
