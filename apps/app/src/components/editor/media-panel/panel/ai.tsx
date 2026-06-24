@@ -1,9 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useStore } from "zustand";
+import { useProjectStore } from "@/stores/project-store";
+import { core, projectStore } from "@/lib/project";
+import { directorConfig } from "@/lib/director-config";
+import { trpc } from "@/lib/trpc";
 import {
   RiQuillPenLine,
   RiMicLine,
@@ -215,8 +221,55 @@ const groups: AiGroup[] = [
 ];
 
 export default function PanelAi() {
-  const handleToolClick = (id: string) => {
-    console.log(`AI tool clicked: ${id}`);
+  const spaceId = useProjectStore((s) => s.spaceId);
+  const [runningTool, setRunningTool] = useState<string | null>(null);
+
+  const selectedIds = useStore(projectStore, (s) => s.selectedIds);
+  const clips = useStore(projectStore, (s) => s.clips);
+
+  const { data: tokenData } = trpc.session.getToken.useQuery(
+    { spaceId: spaceId! },
+    { enabled: !!spaceId },
+  );
+
+  const handleToolClick = async (toolId: string) => {
+    if (!spaceId || runningTool) return;
+
+    // Resolve the selected clip to get its media source
+    const selectedClipId = selectedIds[0];
+    const selectedClip = selectedClipId ? clips[selectedClipId] : null;
+    const clipUrl = (selectedClip as any)?.src ?? null;
+
+    setRunningTool(toolId);
+    try {
+      const res = await fetch(`${directorConfig.baseUrl}/ai-tools/${toolId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tokenData?.token ? { Authorization: `Bearer ${tokenData.token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: spaceId,
+          ...(selectedClipId ? { clipId: selectedClipId } : {}),
+          ...(clipUrl ? { url: clipUrl } : {}),
+          snapshot: core.project.export(),
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error(`[AI Tool] ${toolId} failed:`, err);
+      } else {
+        const data = await res.json();
+        if (data.patches?.length > 0) {
+          core.applyPatch(data.patches);
+        }
+      }
+    } catch (e) {
+      console.error(`[AI Tool] ${toolId} error:`, e);
+    } finally {
+      setRunningTool(null);
+    }
   };
 
   return (
@@ -229,23 +282,48 @@ export default function PanelAi() {
               <Tooltip key={tool.id} delayDuration={200}>
                 <TooltipTrigger asChild>
                   <button
-                    disabled={tool.disabled}
+                    disabled={tool.disabled || !!runningTool}
                     onClick={() => handleToolClick(tool.id)}
                     className={cn(
                       "group flex items-center gap-3 rounded-lg px-1 py-2 text-left transition-colors",
-                      tool.disabled
+                      tool.disabled || (runningTool && runningTool !== tool.id)
                         ? "cursor-not-allowed text-muted-foreground/40"
-                        : "text-foreground hover:bg-white/[0.04]",
+                        : runningTool === tool.id
+                          ? "text-foreground"
+                          : "text-foreground hover:bg-white/[0.04]",
                     )}
                   >
-                    <tool.icon
-                      className={cn(
-                        "size-[18px] shrink-0",
-                        tool.disabled ? "opacity-60" : "text-foreground/80",
-                      )}
-                    />
+                    {runningTool === tool.id ? (
+                      <svg
+                        className="size-[18px] shrink-0 animate-spin text-foreground/60"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8v8H4z"
+                        />
+                      </svg>
+                    ) : (
+                      <tool.icon
+                        className={cn(
+                          "size-[18px] shrink-0",
+                          tool.disabled ? "opacity-60" : "text-foreground/80",
+                        )}
+                      />
+                    )}
                     <span className="flex-1 truncate text-xs">{tool.label}</span>
-                    {tool.badge && (
+                    {tool.badge && runningTool !== tool.id && (
                       <Badge
                         variant="secondary"
                         className="h-5 rounded-md bg-secondary px-2 text-[10px] font-medium text-muted-foreground"

@@ -18,6 +18,7 @@ import { SpacesModule } from "./spaces/spaces.module";
 import { SpaceAssetsModule } from "./space-assets/space-assets.module";
 import { IndexingModule } from "./indexing/indexing.module";
 import { ChatModule } from "./chat/chat.module";
+import { AiToolsModule } from "./ai-tools/ai-tools.module";
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { ChatModule } from "./chat/chat.module";
     SpaceAssetsModule,
     IndexingModule,
     ChatModule,
+    AiToolsModule,
   ],
   controllers: [HealthController],
   providers: [],
