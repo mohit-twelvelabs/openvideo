@@ -12,6 +12,9 @@ import {
 } from "fabric";
 
 function onMouseWheel(this: Timeline, e: TPointerEventInfo<WheelEvent>) {
+  // Skip scroll handling during zoom gestures (ctrl/meta + wheel)
+  if (e.e.ctrlKey || e.e.metaKey) return;
+
   const canScrollY = this.height < this.bounding.height;
   const canScrollX = this.width < this.bounding.width;
 

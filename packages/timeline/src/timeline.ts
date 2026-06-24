@@ -367,7 +367,7 @@ class Timeline extends Canvas {
     this.bounding = bounding;
   }
 
-  public calcBounding() {
+  public calcBounding(skipViewportAdjust = false) {
     const staticTracks = (this.getObjects("Track") as Track[]).filter((track) => track.static);
 
     // get the largest bounding box for right and bottom of the objects
@@ -399,33 +399,36 @@ class Timeline extends Canvas {
       },
     );
 
-    // Check if the width has changed
-    const prevBoundingWidth = this.bounding.width;
-    const nextBoundingWidth = xBounding.width;
+    // Check if the width has changed — adjust viewport to compensate for content shrinking.
+    // Skip during zoom: the zoom handler already computed the correct viewport offset.
+    if (!skipViewportAdjust) {
+      const prevBoundingWidth = this.bounding.width;
+      const nextBoundingWidth = xBounding.width;
 
-    const changeWidth = nextBoundingWidth - prevBoundingWidth;
+      const changeWidth = nextBoundingWidth - prevBoundingWidth;
 
-    if (changeWidth < 0) {
-      const items = this.itemsManager.getTrackItems();
-      const elWidth = this.getElement().clientWidth;
-      const maxObject = items.reduce(
-        (max, obj) => (obj.left + obj.width > max.left + max.width ? obj : max),
-        items[0],
-      );
-
-      if (!maxObject) return;
-
-      if (Math.abs(changeWidth) > elWidth) {
-        // Set viewport to extreme right
-        this.setViewportPos(
-          -(nextBoundingWidth - elWidth) + this.spacing.right,
-          this.viewportTransform[5],
+      if (changeWidth < 0) {
+        const items = this.itemsManager.getTrackItems();
+        const elWidth = this.getElement().clientWidth;
+        const maxObject = items.reduce(
+          (max, obj) => (obj.left + obj.width > max.left + max.width ? obj : max),
+          items[0],
         );
-      } else if (maxObject.left + maxObject.width <= elWidth) {
-        this.setViewportPos(TIMELINE_OFFSET_CANVAS_LEFT, this.viewportTransform[5]);
-      } else {
-        // Adjust viewport position by the width change
-        this.setViewportPos(this.viewportTransform[4] - changeWidth, this.viewportTransform[5]);
+
+        if (!maxObject) return;
+
+        if (Math.abs(changeWidth) > elWidth) {
+          // Set viewport to extreme right
+          this.setViewportPos(
+            -(nextBoundingWidth - elWidth) + this.spacing.right,
+            this.viewportTransform[5],
+          );
+        } else if (maxObject.left + maxObject.width <= elWidth) {
+          this.setViewportPos(TIMELINE_OFFSET_CANVAS_LEFT, this.viewportTransform[5]);
+        } else {
+          // Adjust viewport position by the width change
+          this.setViewportPos(this.viewportTransform[4] - changeWidth, this.viewportTransform[5]);
+        }
       }
     }
 
@@ -495,9 +498,13 @@ class Timeline extends Canvas {
     });
 
     this.requestRenderAll();
-    this.calcBounding();
+    // During zoom, the scroll handler already computed the correct viewport offset
+    // (zoom-to-point). Use skipViewportAdjust to avoid calcBounding overriding it.
+    this.calcBounding(true);
     this.tracksManager.refreshTrackLayout();
     this.transitionManager.updateTransitions(false);
+    // Clamp viewport to valid bounds now that objects have been repositioned
+    this.setViewportPos(this.viewportTransform[4], this.viewportTransform[5]);
     this.resumeEventListeners();
   }
 }
