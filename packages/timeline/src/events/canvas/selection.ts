@@ -7,34 +7,8 @@ import {
   SerializedObjectProps,
   TPointerEvent,
   ActiveSelection,
-  TPointerEventInfo,
   TEvent,
 } from "fabric";
-
-function onMouseWheel(this: Timeline, e: TPointerEventInfo<WheelEvent>) {
-  // Skip scroll handling during zoom gestures (ctrl/meta + wheel)
-  if (e.e.ctrlKey || e.e.metaKey) return;
-
-  const canScrollY = this.height < this.bounding.height;
-  const canScrollX = this.width < this.bounding.width;
-
-  if (!canScrollX && !canScrollY) return;
-  const vt = this.viewportTransform;
-
-  let newPosX = vt[4];
-  let newPosY = vt[5];
-  const SCROLL_MULTIPLIER = 2;
-  if (e.e.shiftKey) {
-    newPosX = newPosX - e.e.deltaY * SCROLL_MULTIPLIER;
-  } else {
-    if (canScrollY) {
-      newPosY = newPosY - e.e.deltaY * SCROLL_MULTIPLIER;
-    }
-    newPosX = newPosX - e.e.deltaX * SCROLL_MULTIPLIER;
-  }
-
-  this.setViewportPos(newPosX, newPosY);
-}
 
 function onSelectionCreated(this: Timeline) {
   const canvas = this;
@@ -117,11 +91,9 @@ export const addSelectionEvents = (timeline: Timeline) => {
   timeline.on("selection:created", onSelectionCreated);
   timeline.on("selection:updated", onSelectionUpdated);
   timeline.on("selection:cleared", onSelectionCleared);
-  timeline.on("mouse:wheel", onMouseWheel);
 };
 
 export const removeSelectionEvents = (timeline: Timeline) => {
-  timeline.off("mouse:wheel", onMouseWheel);
   timeline.off("selection:created", onSelectionCreated);
   timeline.off("selection:updated", onSelectionUpdated);
   timeline.off("selection:cleared", onSelectionCleared);
