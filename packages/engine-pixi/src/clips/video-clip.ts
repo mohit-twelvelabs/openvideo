@@ -1359,6 +1359,8 @@ function createAudioChunksDecoder(
       state: adec.state,
       inputCnt,
       outputCnt,
+      decoderConf,
+      opts,
     })}`;
     Log.error(errMsg);
     throw Error(errMsg);
