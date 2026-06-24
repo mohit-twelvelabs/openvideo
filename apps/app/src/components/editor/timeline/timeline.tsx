@@ -103,11 +103,11 @@ const Timeline = () => {
 
   useEffect(() => {
     const timelineContainerEl = timelineContainerRef.current;
-    if (!timelineContainerEl || !canvasRef.current) return;
+    if (!timelineContainerEl) return;
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (!entry) return;
+      if (!entry || !canvasRef.current) return;
 
       const { height, width } = entry.contentRect;
       // Dynamically calculate available height for the canvas
@@ -116,7 +116,7 @@ const Timeline = () => {
       const containerWidth = width - timelineOffsetX;
       const containerHeight = height - 75;
 
-      canvasRef.current?.resize(
+      canvasRef.current.resize(
         {
           width: containerWidth,
           height: containerHeight,
