@@ -12,6 +12,8 @@ import {
   RiFolderOpenFill,
   RiTBoxLine,
   RiTBoxFill,
+  RiColorFilterLine,
+  RiColorFilterFill,
 } from "@remixicon/react";
 import { create } from "zustand";
 
@@ -45,8 +47,8 @@ export const tabs: {
     label: "Transitions",
   },
   effects: {
-    icon: RiSparkling2Line,
-    activeIcon: RiSparkling2Fill,
+    icon: RiColorFilterLine,
+    activeIcon: RiColorFilterFill,
     label: "Effects",
   },
   elements: {

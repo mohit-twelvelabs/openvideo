@@ -4,23 +4,20 @@ import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  RiArrowRightSLine,
-  RiChat3Line,
   RiLoader5Line,
-  RiTimeLine,
   RiKeyboardLine,
   RiPaletteLine,
   RiPlayLine,
   RiSparkling2Line,
   RiDeleteBinLine,
   RiUploadLine,
+  RiClosedCaptioningAiLine,
 } from "@remixicon/react";
 import { fontManager, Log } from "@openvideo/engine-pixi";
 import type { AnyClip } from "@openvideo/core";
 import { generateCaptionClips } from "@/lib/caption-generator";
 import { useStore } from "zustand";
 import { projectStore, core } from "@/lib/project";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { nanoid } from "nanoid";
 
@@ -420,8 +417,8 @@ export default function PanelCaptions() {
           </div>
         ) : captionItems.length > 0 ? (
           <div className="flex-1 overflow-hidden">
-            <ScrollArea className="h-full px-2 py-1">
-              <div className="flex flex-col pb-2">
+            <ScrollArea className="h-full p-3">
+              <div className="flex flex-col">
                 {captionItems.map((item) => (
                   <CaptionItem
                     key={item.id}
@@ -437,76 +434,37 @@ export default function PanelCaptions() {
             </ScrollArea>
           </div>
         ) : (
-          <div className="flex flex-1 flex-col gap-3 p-4">
-            {/* Caption Options List */}
-            <div className="flex flex-col gap-2">
-              {/* Auto-Generate (works) */}
-              <Button
-                onClick={handleGenerateCaptions}
-                disabled={isGenerating}
-                variant="outline"
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground justify-start"
-              >
-                {isGenerating ? (
-                  <RiLoader5Line className="size-5 animate-spin shrink-0" />
-                ) : (
-                  <RiSparkling2Line className="size-5 shrink-0" />
-                )}
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">
-                    {isGenerating ? "Generating..." : "Auto Captions"}
-                  </span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Generate captions automatically with AI
-                  </span>
-                </div>
-              </Button>
+          <div className="flex flex-1 flex-col gap-2 p-4">
+            <Button
+              onClick={handleGenerateCaptions}
+              disabled={isGenerating}
+              variant="outline"
+              className="justify-start"
+            >
+              {isGenerating ? (
+                <RiLoader5Line className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <RiClosedCaptioningAiLine className="size-4 shrink-0" />
+              )}
+              <span className="text-xs font-medium">
+                {isGenerating ? "Generating..." : "Auto Captions"}
+              </span>
+            </Button>
 
-              {/* Manual Input (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <RiKeyboardLine className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Manual Captions</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Add captions manually by typing
-                  </span>
-                </div>
-              </Button>
+            <Button variant="outline" disabled className="justify-start">
+              <RiKeyboardLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Manual Captions</span>
+            </Button>
 
-              {/* Import Captions (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <RiUploadLine className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Upload Caption File</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Import captions from SRT or VTT files
-                  </span>
-                </div>
-              </Button>
+            <Button variant="outline" disabled className="justify-start">
+              <RiUploadLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Upload Caption File</span>
+            </Button>
 
-              {/* Templates (UI only) */}
-              <Button
-                variant="outline"
-                disabled
-                className="h-auto py-3 px-4 flex items-center gap-3 border-border/60 bg-secondary/30 hover:bg-secondary/50 text-foreground opacity-50 justify-start"
-              >
-                <RiPaletteLine className="size-5 shrink-0" />
-                <div className="flex flex-col items-start gap-0.5 flex-1">
-                  <span className="text-sm font-medium">Auto Lyrics</span>
-                  <span className="text-xs text-muted-foreground leading-tight">
-                    Generate synced lyrics from audio
-                  </span>
-                </div>
-              </Button>
-            </div>
+            <Button variant="outline" disabled className="justify-start">
+              <RiPaletteLine className="size-4 shrink-0" />
+              <span className="text-xs font-medium">Auto Lyrics</span>
+            </Button>
           </div>
         )}
       </div>
@@ -558,14 +516,14 @@ function CaptionItem({
   return (
     <div
       className={cn(
-        "group relative flex items-center gap-2 px-2 py-1.5 transition-all duration-100",
+        "group relative flex items-center gap-3 px-2 py-1.5 transition-all duration-100",
         isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
       )}
     >
       {/* Timecode */}
       <span
         className={cn(
-          "text-[10px] font-mono select-none cursor-pointer shrink-0 w-9 tabular-nums transition-colors",
+          "text-xs font-mono select-none cursor-pointer shrink-0 w-9 tabular-nums transition-colors",
           isActive ? "text-white/80" : "text-muted-foreground/50 hover:text-muted-foreground",
         )}
         onClick={onSeek}
