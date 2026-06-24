@@ -1,12 +1,21 @@
-import type { TMat2D, TPointerEvent } from "fabric";
+import type { TMat2D, TPointerEvent, TPointerEventInfo } from "fabric";
 import { util } from "fabric";
 import Timeline from "../timeline";
-import type { ScrollbarProps, ScrollbarsProps, ScrollbarXProps, ScrollbarYProps } from "./types";
+import type {
+  ScrollbarProps,
+  ScrollbarsProps,
+  ScrollbarXProps,
+  ScrollbarYProps,
+  TimelineScrollbarsProps,
+} from "./types";
+import { makeMouseWheel } from "./util";
+import { TIMELINE_SCALE_CHANGED } from "../global";
 
-export class Scrollbars {
+export class TimelineScrollbars {
   canvas: Timeline;
+  private _mouseWheelHandler?: (e: TPointerEventInfo<WheelEvent>) => void;
   fill = "rgba(0,0,0,.3)";
-  stroke = "rgba(255,255,255,.3)";
+  stroke = "rgba(255,255,255,.013)";
   lineWidth = 1;
   hideX = false;
   hideY = false;
@@ -20,6 +29,9 @@ export class Scrollbars {
   offsetY = 0;
   scrollbarWidth = 5;
   scrollbarColor = "rgba(0,0,0,.3)";
+  cornerRadius = 0;
+  min = 0.1;
+  max = 10;
   onViewportChange?: (left: number) => void;
   private _lastViewportLeft?: number;
   private _lastStateKey?: string;
@@ -38,8 +50,8 @@ export class Scrollbars {
   private _originalMouseMove: ((e: TPointerEvent) => void) | undefined;
   private _originalMouseUp: ((e: TPointerEvent) => void) | undefined;
 
-  constructor(canvas: Timeline, props: ScrollbarsProps = {}) {
-    this.canvas = canvas;
+  constructor(props: TimelineScrollbarsProps) {
+    this.canvas = props.canvas;
     Object.assign(this, props);
 
     if (props.scrollbarWidth !== undefined) {
@@ -64,6 +76,36 @@ export class Scrollbars {
   initBehavior() {
     this.canvas.on("before:render", this.beforeRenderHandler);
     this.canvas.on("after:render", this.afterRenderHandler);
+
+    this._mouseWheelHandler = makeMouseWheel(this.canvas, {
+      min: this.min,
+      max: this.max,
+      offsetX: this.offsetX,
+      offsetY: this.offsetY,
+      extraMarginX: this.extraMarginX,
+      extraMarginY: this.extraMarginY,
+      onZoom: (zoom: number) => {
+        this.canvas.emitter.emit(TIMELINE_SCALE_CHANGED, {
+          payload: {
+            scale: {
+              ...this.canvas.scale,
+              zoom,
+            },
+          },
+        });
+      },
+    });
+    this.canvas.on("mouse:wheel", this._mouseWheelHandler);
+
+    const offsetX = this.offsetX ?? 0;
+    const offsetY = this.offsetY ?? 0;
+    if (offsetX !== 0 || offsetY !== 0) {
+      const vpt = this.canvas.viewportTransform.slice(0) as TMat2D;
+      vpt[4] = offsetX;
+      vpt[5] = offsetY;
+      this.canvas.setViewportTransform(vpt);
+      this.canvas.requestRenderAll();
+    }
   }
   getScrollbar(e: TPointerEvent) {
     const p = this.canvas.getViewportPoint(e);
@@ -251,17 +293,22 @@ export class Scrollbars {
   }
   drawRect(ctx: CanvasRenderingContext2D, props: { x: number; y: number; w: number; h: number }) {
     const { x, y, w, h } = props;
-    const r = Math.min(w, h) / 2;
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.arcTo(x + w, y, x + w, y + r, r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-    ctx.lineTo(x + r, y + h);
-    ctx.arcTo(x, y + h, x, y + h - r, r);
-    ctx.lineTo(x, y + r);
-    ctx.arcTo(x, y, x + r, y, r);
+    const r = this.cornerRadius ?? 0;
+    if (r === 0) {
+      ctx.rect(x, y, w, h);
+    } else {
+      const radius = Math.min(r, Math.min(w, h) / 2);
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.arcTo(x + w, y, x + w, y + radius, radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+      ctx.lineTo(x + radius, y + h);
+      ctx.arcTo(x, y + h, x, y + h - radius, radius);
+      ctx.lineTo(x, y + radius);
+      ctx.arcTo(x, y, x + radius, y, radius);
+    }
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -334,5 +381,10 @@ export class Scrollbars {
 
     this.canvas.off("before:render", this.beforeRenderHandler);
     this.canvas.off("after:render", this.afterRenderHandler);
+
+    if (this._mouseWheelHandler) {
+      this.canvas.off("mouse:wheel", this._mouseWheelHandler);
+      this._mouseWheelHandler = undefined;
+    }
   }
 }

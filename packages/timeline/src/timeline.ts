@@ -4,7 +4,6 @@ import {
   FabricObject,
   TMat2D,
   TPointerEvent,
-  TPointerEventInfo,
   Transform,
   classRegistry,
 } from "fabric";
@@ -17,7 +16,6 @@ import DragStateManager from "./managers/drag-state-manager";
 import SyncManager from "./managers/sync-manager";
 import { addCanvasEvents, removeCanvasEvents } from "./events/canvas/events";
 import { Core } from "@openvideo/core";
-import { TimelineBridge } from "./core-bridge";
 import { addTimelineEvents, removeTimelineEvents } from "./events/canvas/timeline";
 import {
   ITimelineScaleState,
@@ -42,11 +40,8 @@ import { ACTIVE_SELECTION_COLOR } from "./constants/objects";
 import { TIMELINE_OFFSET_CANVAS_LEFT } from "./constants/constants";
 import { Track } from "./objects";
 import { detectOverObject } from "./utils/over-element";
-import { TIMELINE_BOUNDING_CHANGED, TIMELINE_SCALE_CHANGED } from "./global";
+import { TIMELINE_BOUNDING_CHANGED } from "./global";
 import { INTERNAL_OBJECT_TYPES } from "./constants/objects";
-import { ScrollbarsProps } from "./scrollbar/types";
-import { Scrollbars } from "./scrollbar";
-import { makeMouseWheel } from "./scrollbar/util";
 interface Bounding {
   width: number;
   height: number;
@@ -67,17 +62,6 @@ export interface TimelineOptions extends CanvasOptions {
   spacing?: CanvasSpacing;
   withTransitions?: string[];
 }
-
-type ScrollConfig = {
-  offsetX?: number;
-  offsetY?: number;
-  extraMarginX?: number;
-  extraMarginY?: number;
-  scrollbarWidth?: number;
-  scrollbarColor?: string;
-  min?: number;
-  max?: number;
-};
 
 type OnScroll = (v: { scrollTop: number; scrollLeft: number }) => void;
 type OnResizeCanvas = (v: { width: number; height: number }) => void;
@@ -123,10 +107,6 @@ class Timeline extends Canvas {
   public dragStateManager: DragStateManager;
   public syncManager: SyncManager;
   public core?: Core;
-  private _bridge?: TimelineBridge;
-  private _mouseWheelHandler?: (e: TPointerEventInfo<WheelEvent>) => void;
-  private _scrollbars?: Scrollbars;
-  private _viewportChangeCallback?: (left: number) => void;
 
   constructor(
     canvasEl: HTMLCanvasElement,
@@ -172,69 +152,6 @@ class Timeline extends Canvas {
 
     if (options.core) {
       this.core = options.core;
-      this._bridge = new TimelineBridge(this.core, this);
-    }
-  }
-
-  initScrollbars(config: ScrollConfig = {}): void {
-    const scrollConfig: ScrollbarsProps = {
-      offsetX: config.offsetX ?? 0,
-      offsetY: config.offsetY ?? 0,
-      extraMarginX: config.extraMarginX ?? 200,
-      extraMarginY: config.extraMarginY ?? 200,
-      scrollbarWidth: config.scrollbarWidth,
-      scrollbarColor: config.scrollbarColor,
-      onViewportChange: (left: number) => {
-        if (this._viewportChangeCallback) {
-          this._viewportChangeCallback(left);
-        }
-      },
-    };
-
-    this._mouseWheelHandler = makeMouseWheel(this, {
-      ...scrollConfig,
-      min: config.min ?? 0.1,
-      max: config.max ?? 10,
-      onZoom: (zoom: number) => {
-        this.emitter.emit(TIMELINE_SCALE_CHANGED, {
-          payload: {
-            scale: {
-              ...this.scale,
-              zoom,
-            },
-          },
-        });
-      },
-    });
-    this.on("mouse:wheel", this._mouseWheelHandler);
-
-    this._scrollbars = new Scrollbars(this, scrollConfig);
-
-    const offsetX = config.offsetX ?? 0;
-    const offsetY = config.offsetY ?? 0;
-
-    if (offsetX !== 0 || offsetY !== 0) {
-      const vpt = this.viewportTransform.slice(0) as TMat2D;
-      vpt[4] = offsetX;
-      vpt[5] = offsetY;
-      this.setViewportTransform(vpt);
-      this.requestRenderAll();
-    }
-  }
-
-  onViewportChange(callback: (left: number) => void): void {
-    this._viewportChangeCallback = callback;
-  }
-
-  disposeScrollbars(): void {
-    if (this._mouseWheelHandler) {
-      this.off("mouse:wheel", this._mouseWheelHandler);
-      this._mouseWheelHandler = undefined;
-    }
-
-    if (this._scrollbars) {
-      this._scrollbars.dispose();
-      this._scrollbars = undefined;
     }
   }
 
@@ -423,7 +340,6 @@ class Timeline extends Canvas {
   public purge() {
     removeCanvasEvents(this);
     removeTimelineEvents(this);
-    this.disposeScrollbars();
     this.dispose();
   }
 

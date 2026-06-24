@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import Header from "./header";
 import Ruler from "./ruler";
-import { timeUsToUnits, unitsToTimeUs, TimelineBridge } from "@openvideo/timeline";
+import {
+  timeUsToUnits,
+  unitsToTimeUs,
+  TimelineBridge,
+  TimelineScrollbars,
+} from "@openvideo/timeline";
 import CanvasTimeline from "./items/timeline";
 import { useStudioStore } from "@/stores/studio-store";
 import { projectStore, core } from "@/lib/project";
@@ -186,17 +191,20 @@ const Timeline = () => {
       withTransitions: ["image", "video"],
     });
 
-    canvas.initScrollbars({
+    const scrollbars = new TimelineScrollbars({
+      canvas,
       offsetX: 16,
       offsetY: 0,
       extraMarginX: 100,
       extraMarginY: 50,
-      scrollbarWidth: 8,
-      scrollbarColor: "rgba(33, 33, 33, 0.8)",
-    });
-
-    canvas.onViewportChange((left: number) => {
-      setScrollLeft(left + 16);
+      scrollbarWidth: 6,
+      scrollbarColor: "rgba(42, 42, 42, 0.85)",
+      stroke: "rgba(255, 255, 255, 0.013)",
+      lineWidth: 1,
+      cornerRadius: 0,
+      onViewportChange: (left: number) => {
+        setScrollLeft(left + 16);
+      },
     });
 
     canvas.emitter.on(TIMELINE_SCALE_CHANGED, (data) => {
@@ -214,6 +222,7 @@ const Timeline = () => {
 
     return () => {
       bridge.dispose();
+      scrollbars.dispose();
       canvas.purge();
     };
   }, []);

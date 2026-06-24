@@ -10,3 +10,5 @@ export * from "./resize";
 export { FabricObject, Control, classRegistry, Rect, util, controlsUtils, Pattern } from "fabric";
 export type { TransformActionHandler } from "fabric";
 export * from "./types";
+export { TimelineScrollbars } from "./scrollbar";
+export type { TimelineScrollbarsProps } from "./scrollbar/types";
