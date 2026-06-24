@@ -1206,4 +1206,10 @@ export abstract class BaseTextClip<
 
     super.destroy();
   }
+
+  toJSON(main: boolean = false): any {
+    const base = super.toJSON(main);
+    const { chromaKey: _chromaKey, colorAdjustment: _colorAdjustment, ...rest } = base;
+    return rest;
+  }
 }

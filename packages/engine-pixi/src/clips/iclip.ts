@@ -190,12 +190,12 @@ export interface IClip<T extends BaseSpriteEvents = BaseSpriteEvents> extends Om
   /**
    * Chroma key settings (green screen removal)
    */
-  chromaKey: IChromaKeyOpts;
+  chromaKey?: IChromaKeyOpts;
 
   /**
    * Clip color adjustment settings
    */
-  colorAdjustment: ColorAdjustment;
+  colorAdjustment?: ColorAdjustment;
 
   /**
    * Whether the clip is locked (preventing interactions)

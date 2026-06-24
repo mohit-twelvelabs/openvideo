@@ -26,7 +26,6 @@ import { nanoid } from "nanoid";
 
 export default function PanelCaptions() {
   const clips = useStore(projectStore, (s) => s.clips);
-  const currentTime = useStore(projectStore, (s) => s.currentTime);
 
   const mediaItems = (Object.values(clips) as AnyClip[]).filter(
     (clip) => clip.type === "Video" || clip.type === "Audio",
@@ -49,18 +48,6 @@ export default function PanelCaptions() {
   useEffect(() => {
     activeCaptionIdRef.current = activeCaptionId;
   }, [activeCaptionId]);
-
-  useEffect(() => {
-    // Find the currently active caption
-    const activeItem = captionItems.find(
-      (item) => currentTime >= item.timing.display.from && currentTime < item.timing.display.to,
-    );
-    if (activeItem) {
-      setActiveCaptionId(activeItem.id);
-    } else {
-      setActiveCaptionId(null);
-    }
-  }, [currentTime, captionItems]);
 
   const updateClips = () => {}; // No longer needed but kept empty to avoid breaking other calls if any
 
@@ -433,8 +420,8 @@ export default function PanelCaptions() {
           </div>
         ) : captionItems.length > 0 ? (
           <div className="flex-1 overflow-hidden">
-            <ScrollArea className="h-full p-4">
-              <div className="flex flex-col gap-1 pb-4">
+            <ScrollArea className="h-full px-2 py-1">
+              <div className="flex flex-col pb-2">
                 {captionItems.map((item) => (
                   <CaptionItem
                     key={item.id}
@@ -571,71 +558,63 @@ function CaptionItem({
   return (
     <div
       className={cn(
-        "group relative flex items-center gap-3 px-3 py-2.5 transition-all duration-150 border",
-        isActive
-          ? "bg-white/[0.06] border-white/[0.08] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]"
-          : "bg-transparent border-transparent hover:bg-white/[0.02] hover:border-white/[0.04]",
+        "group relative flex items-center gap-2 px-2 py-1.5 transition-all duration-100",
+        isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
       )}
     >
-      {/* Timecode block */}
-      <div
+      {/* Timecode */}
+      <span
         className={cn(
-          "text-xs font-mono select-none cursor-pointer shrink-0 w-12 text-muted-foreground tracking-wider transition-colors hover:text-foreground",
-          isActive && "text-white font-semibold",
+          "text-[10px] font-mono select-none cursor-pointer shrink-0 w-9 tabular-nums transition-colors",
+          isActive ? "text-white/80" : "text-muted-foreground/50 hover:text-muted-foreground",
         )}
         onClick={onSeek}
       >
-        <span>{formatTime(item.timing.display.from / 1_000_000)}</span>
-      </div>
+        {formatTime(item.timing.display.from / 1_000_000)}
+      </span>
 
-      {/* Seamless inline textarea */}
-      <div className="flex-1 min-w-0">
-        <textarea
-          ref={textareaRef}
-          value={text}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            "w-full min-h-[22px] resize-none bg-transparent border-0 p-0 text-sm leading-relaxed outline-none focus:ring-0 focus-visible:ring-0 select-text transition-colors shadow-none overflow-hidden block",
-            isActive
-              ? "text-white font-medium"
-              : "text-foreground/80 placeholder:text-muted-foreground/45 focus:text-foreground",
-          )}
-          rows={Math.max(1, Math.ceil(text.length / 40))}
-        />
-      </div>
+      {/* Inline textarea */}
+      <textarea
+        ref={textareaRef}
+        value={text}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        rows={1}
+        className={cn(
+          "flex-1 min-w-0 resize-none bg-transparent border-0 p-0 text-xs leading-5 outline-none focus:ring-0 focus-visible:ring-0 select-text transition-colors shadow-none overflow-hidden",
+          isActive ? "text-white font-medium" : "text-foreground/70 focus:text-foreground",
+        )}
+      />
 
-      {/* Micro-actions toolbar */}
+      {/* Actions — only visible on hover/active */}
       <div
         className={cn(
-          "flex items-center gap-0.5 shrink-0 transition-all duration-150",
-          isActive
-            ? "opacity-100 scale-100"
-            : "opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100",
+          "flex items-center gap-0.5 shrink-0 transition-all duration-100",
+          isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
         )}
       >
         <Button
           variant="ghost"
           size="icon"
-          className="h-5.5 w-5.5 rounded text-muted-foreground hover:text-white hover:bg-white/10 transition-colors"
+          className="h-5 w-5 rounded text-muted-foreground hover:text-white hover:bg-white/10"
           onClick={(e) => {
             e.stopPropagation();
             onSeek();
           }}
         >
-          <RiPlayLine className="h-3 w-3" />
+          <RiPlayLine className="h-2.5 w-2.5" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-5.5 w-5.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+          className="h-5 w-5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
         >
-          <RiDeleteBinLine className="h-3 w-3" />
+          <RiDeleteBinLine className="h-2.5 w-2.5" />
         </Button>
       </div>
     </div>

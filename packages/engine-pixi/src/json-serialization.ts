@@ -1,4 +1,10 @@
-import { ClipRegistry, type IClip, type ITransitionInfo, type ClipContext } from "./clips";
+import {
+  ClipRegistry,
+  type IClip,
+  type ITransitionInfo,
+  type ClipContext,
+  type IChromaKeyOpts,
+} from "./clips";
 import type { ColorAdjustment } from "./utils/color-adjustment";
 import type { ShapeType } from "@openvideo/core";
 
@@ -69,6 +75,7 @@ interface BaseClipJSON {
   style?: any;
   locked?: boolean;
   colorAdjustment?: ColorAdjustment;
+  chromaKey?: IChromaKeyOpts;
 
   animation?: {
     keyFrames: Record<

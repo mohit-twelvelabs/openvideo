@@ -79,6 +79,14 @@ export function normalizeClip(clip: any): AnyClip {
     normalized.style = normalizeClipStyle(normalized.style, clip.type);
   }
 
+  // Strip disabled chromaKey / colorAdjustment — never store disabled defaults
+  if (normalized.chromaKey && !normalized.chromaKey.enabled) {
+    delete normalized.chromaKey;
+  }
+  if (normalized.colorAdjustment && !normalized.colorAdjustment.enabled) {
+    delete normalized.colorAdjustment;
+  }
+
   // Delete all legacy flat fields from the root level to keep the store clean
   delete normalized.display;
   delete normalized.trim;

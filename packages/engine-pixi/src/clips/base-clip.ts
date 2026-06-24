@@ -417,8 +417,8 @@ export abstract class BaseClip<T extends BaseSpriteEvents = BaseSpriteEvents>
       ...(animation && { animation }),
       ...(animations.length > 0 && { animations }),
       ...(main && { main: true }),
-      chromaKey: this.chromaKey,
-      colorAdjustment: this.colorAdjustment,
+      ...(this.chromaKey !== undefined && { chromaKey: this.chromaKey }),
+      ...(this.colorAdjustment !== undefined && { colorAdjustment: this.colorAdjustment }),
       locked: this.locked,
       metadata: this.metadata,
     } as ClipJSON;
@@ -555,11 +555,11 @@ export abstract class BaseClip<T extends BaseSpriteEvents = BaseSpriteEvents>
       clip.transition = json.transition;
     }
 
-    if (json.chromaKey) {
+    if (json.chromaKey?.enabled) {
       clip.chromaKey = { ...clip.chromaKey, ...json.chromaKey };
     }
 
-    if (json.colorAdjustment) {
+    if (json.colorAdjustment?.enabled) {
       clip.colorAdjustment = {
         ...clip.colorAdjustment,
         ...json.colorAdjustment,

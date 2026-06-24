@@ -257,20 +257,9 @@ export abstract class BaseSprite<
   /**
    * Chroma key settings (green screen removal)
    */
-  chromaKey: IChromaKeyOpts = {
-    enabled: false,
-    color: "#00FF00",
-    similarity: 0.1,
-    spill: 0.0,
-  };
+  chromaKey?: IChromaKeyOpts;
 
-  colorAdjustment: ColorAdjustment = {
-    enabled: false,
-    type: "basic",
-    basic: {},
-    hsl: {},
-    curves: {},
-  };
+  colorAdjustment?: ColorAdjustment;
 
   /**
    * Styling properties (e.g., stroke, dropShadow, borderRadius)
@@ -614,8 +603,9 @@ export abstract class BaseSprite<
     }
     target.style = JSON.parse(JSON.stringify(this.style || {}));
     target.animations = [...this.animations];
-    target.chromaKey = { ...this.chromaKey };
-    target.colorAdjustment = JSON.parse(JSON.stringify(this.colorAdjustment || {}));
+    if (this.chromaKey !== undefined) target.chromaKey = { ...this.chromaKey };
+    if (this.colorAdjustment !== undefined)
+      target.colorAdjustment = JSON.parse(JSON.stringify(this.colorAdjustment));
     target.locked = this.locked;
     // Copy src if target is a BaseClip
     if ("src" in this && "src" in target) {
