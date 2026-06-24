@@ -18,7 +18,7 @@ export function AgentHeader({
         <span className="truncate">{conversationLabel}</span>
         <RiArrowDownSLine className="size-4 shrink-0 text-muted-foreground" />
       </Button>
-      <Button variant="secondary" size="icon" className="shrink-0 size-9" onClick={onNewChat}>
+      <Button variant="secondary" size="icon" className="shrink-0 size-8" onClick={onNewChat}>
         <RiAddLine className="size-4" />
         <span className="sr-only">New chat</span>
       </Button>

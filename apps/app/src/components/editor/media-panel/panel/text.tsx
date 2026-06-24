@@ -25,8 +25,8 @@ export default function PanelText() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-background">
-      <div className="p-4 border-b border-border/40">
+    <div className="flex flex-col h-full overflow-hidden bg-background gap-4 py-4">
+      <div className="px-4 border-b border-border/40">
         <Draggable
           data={{
             type: TEXT_PRESETS[0].type,
@@ -43,7 +43,7 @@ export default function PanelText() {
           }
         >
           <div
-            className="w-full h-9 bg-secondary hover:bg-secondary/85 text-secondary-foreground flex items-center justify-center text-sm font-medium cursor-pointer transition-colors rounded-md border border-border/20 shadow-sm"
+            className="w-full h-9 bg-secondary hover:bg-secondary/85 text-secondary-foreground flex items-center justify-center text-sm font-medium cursor-pointer transition-colors border border-border/20 shadow-sm"
             onClick={() => handleAddText()}
           >
             Add Text
@@ -51,7 +51,7 @@ export default function PanelText() {
         </Draggable>
       </div>
 
-      <ScrollArea className="flex-1 px-4 py-3">
+      <ScrollArea className="flex-1 px-4">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-4 pb-6">
           {TEXT_PRESETS.map((preset, index) => {
             const previewUrl = (preset as any).metadata?.previewUrl;
@@ -91,7 +91,7 @@ export default function PanelText() {
               >
                 <button
                   onClick={() => handleAddText(preset)}
-                  className="aspect-[3/2] w-full bg-secondary/15 hover:bg-secondary/25 border border-border/30 hover:border-border/60 transition-all duration-300 flex items-center justify-center p-3 active:scale-[0.98] rounded-lg shadow-sm hover:shadow-md overflow-hidden relative group"
+                  className="aspect-[3/2] w-full bg-secondary/15 hover:bg-secondary/25 border hover:border-border/60 transition-all duration-300 flex items-center justify-center p-3 active:scale-[0.98] shadow-sm hover:shadow-md overflow-hidden relative group"
                 >
                   {/* Subtle hover gradient overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
