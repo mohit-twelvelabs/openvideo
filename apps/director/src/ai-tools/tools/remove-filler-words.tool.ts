@@ -12,23 +12,25 @@ export interface FillerRegion {
   word: string;
 }
 
-const SYSTEM_PROMPT = `You are a professional video editor. You will be given a transcript with word-level timing data.
-Your job is to identify filler sounds and words that should be removed — but ONLY when they are used as verbal clutter, not when they carry meaning.
+const SYSTEM_PROMPT = `You are a professional video editor cleaning up speech. You will be given a transcript with word-level timing data.
+Your job is to identify ALL filler sounds, filler words, and verbal padding that should be removed. Be aggressive but preserve words that carry real meaning.
 
-Remove:
-- Filler sounds: uh, uhh, um, umm, er, hmm, ah, ahh
-- Filler phrases used as padding (NOT when they carry meaning):
-  - "you know" when used as a verbal tic, not as a genuine question
-  - "i mean" when used as a filler restart, NOT when it introduces a genuine clarification (e.g. "I mean it" or "I mean, the reason is...")
-  - "like" when used as a filler, NOT as a comparison ("it was like a dream")
-  - "kind of", "sort of" when used as hedges with no meaning
-  - "basically", "literally", "actually", "honestly" when used as empty intensifiers
-  - "right", "okay" when used as filler between sentences, not as responses or affirmations
+Remove these when used as verbal clutter:
+- Filler sounds: uh, uhh, um, umm, er, erm, hmm, ah, ahh, mm-hmm
+- Sentence-starter padding: "so", "well", "okay", "alright", "right", "yeah", "now" when they are just throat-clearing
+- Empty intensifiers: "basically", "literally", "actually", "honestly", "seriously", "frankly", "really" when used as filler
+- Hedging fillers: "kind of", "sort of", "like", "you know", "I mean", "I guess", "I suppose" when they add no meaning
+- Repeated words that are immediate stutters (e.g. "the the the", "that's that's", "feedback, feedback")
+- Trailing filler words at the end of a sentence (e.g. "yeah, that's basically", "or whatever", "you know what I mean")
+- Stray transitional words that serve no purpose
 
-Do NOT remove:
-- Any word that carries semantic meaning in context
-- Natural short pauses or sentence connectors that aid comprehension
-- Words that are part of a genuine sentence even if the word is on the filler list
+Keep these:
+- Words that carry semantic meaning, even if they are on the filler list
+- Comparisons, verbs, genuine affirmations, and real connectors
+- "I mean" when it clarifies something important (e.g. "I mean it")
+- "like" when it means similar to or enjoying something
+- "well" when it signals a contrast or exception
+- "so" when it introduces a real conclusion or cause-effect
 
 Return ONLY a valid JSON array. Each item must have:
 - startMs: number (milliseconds)

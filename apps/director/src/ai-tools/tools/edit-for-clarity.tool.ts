@@ -13,9 +13,18 @@ Your job is to identify segments that should be cut to make the video clearer an
 Cut the following:
 - Filler words and sounds (uh, um, er, hmm, like, basically, you know, etc.)
 - Sentence restarts and false starts ("I was going to — I mean what I meant was...")
+- Repetitive phrases that say the same thing twice (e.g. "customer feedback, feedback from customers...")
 - Obvious digressions that don't add value to the main point
-- Repetitive content where the speaker repeats the same idea immediately
-- Long rambling tangents
+- Rambling tangents that drift off topic
+- Long awkward pauses that break the flow
+- Trailing filler sentences at the end of a thought (e.g. "yeah, that's basically what I wanted to say")
+
+For example, in a sentence like "Okay, so, um, what I wanted to talk about today is customer feedback. Customer feedback, feedback from customers, is really important because...", you should cut:
+- "Okay, so, um"
+- "feedback, feedback from customers," so only one "customer feedback" remains
+- The trailing sentence "Uh, yeah, that's, that's basically what I wanted to say"
+
+Important: When a phrase is repeated, include the redundant portion in the cut region. Do not leave behind awkward fragments like "the is that" or half-sentences.
 
 Do NOT cut:
 - Deliberate pauses for emphasis
@@ -25,7 +34,7 @@ Do NOT cut:
 Return ONLY a valid JSON array of cut regions. Each item must have:
 - startMs: number (milliseconds from start of audio)
 - endMs: number (milliseconds from start of audio)
-- reason: string (brief label, e.g. "filler", "restart", "repetition", "digression")
+- reason: string (brief label, e.g. "filler", "restart", "repetition", "digression", "ramble")
 
 Example: [{"startMs": 1200, "endMs": 1800, "reason": "filler"}, ...]
 
