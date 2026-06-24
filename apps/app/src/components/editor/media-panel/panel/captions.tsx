@@ -158,10 +158,36 @@ export default function PanelCaptions() {
       }
 
       const trackId = "track_" + nanoid(10);
+      const settings = core.store.getState().settings;
+      const captionTrackConfig = {
+        captions: {
+          style: {
+            fontSize: 80,
+            fontFamily: fontName,
+            fontWeight: "700",
+            fontStyle: "normal",
+            color: "#ffffff",
+            align: "center",
+            fontUrl: fontUrl,
+            stroke: { color: "#000000", width: 4 },
+            shadow: { color: "#000000", alpha: 0.5, blur: 4, offsetX: 2, offsetY: 2 },
+          },
+          colors: {
+            active: { color: "#ffffff", background: "#FF5700" },
+            future: { color: "#ffffff" },
+            keyword: { color: "#ffffff", preserveAfterSpoken: true },
+          },
+          positioning: {
+            videoWidth: settings.width,
+            videoHeight: settings.height,
+          },
+          wordsPerLine: "multiple" as const,
+        },
+      };
       const trackCommand = {
         id: nanoid(),
         type: "track.add",
-        payload: { id: trackId, name: "Captions", type: "caption" },
+        payload: { id: trackId, name: "Captions", type: "caption", config: captionTrackConfig },
       };
 
       if (clipsToAdd.length > 0) {

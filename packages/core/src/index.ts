@@ -2,6 +2,8 @@ export type {
   IProject,
   IProjectSettings,
   ITrack,
+  ITrackConfig,
+  ITrackCaptionConfig,
   AnyClip,
   IBaseClip,
   IClipTiming,

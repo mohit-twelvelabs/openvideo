@@ -1,6 +1,6 @@
 import type { Core, AnyClip, Patch } from "@openvideo/core";
 import type { Studio } from "./studio";
-import type { IClip } from "./clips/iclip";
+import type { IClip, TrackCaptionConfig, ClipContext } from "./clips";
 import { jsonToClip } from "./json-serialization";
 import { fontManager } from "./utils/fonts";
 
@@ -141,6 +141,18 @@ export class StudioBridge {
     }
   }
 
+  private getTrackCaptionConfig(clipId: string): TrackCaptionConfig | undefined {
+    const tracks = this.core.store.getState().tracks;
+    const parentTrack = tracks.find((t) => t.clipIds.includes(clipId));
+    return (parentTrack as any)?.config?.captions ?? undefined;
+  }
+
+  private buildClipContext(coreClip: AnyClip): ClipContext | undefined {
+    if (coreClip.type !== "Caption") return undefined;
+    const captionConfig = this.getTrackCaptionConfig(coreClip.id);
+    return captionConfig ? { captionConfig } : undefined;
+  }
+
   private async handleAddClip(coreClip: AnyClip) {
     if (coreClip.type === "Transition") {
       await this.studio.addTransition(
@@ -153,8 +165,9 @@ export class StudioBridge {
     } else {
       // Pre-load any font referenced by this clip before constructing the Pixi clip.
       // This ensures document.fonts is ready when refreshText() runs.
-      await this.ensureFontForClip(coreClip);
-      const clip = await jsonToClip(coreClip as any);
+      const context = this.buildClipContext(coreClip);
+      await this.ensureFontForClip(coreClip, context?.captionConfig);
+      const clip = await jsonToClip(coreClip as any, context);
       const trackId = this.findTrackIdForClip(coreClip.id);
       await this.studio.addClip(clip, { trackId });
     }
@@ -374,10 +387,13 @@ export class StudioBridge {
    * Must be called before jsonToClip() so document.fonts is populated when
    * the Text constructor calls refreshText().
    */
-  private async ensureFontForClip(coreClip: AnyClip): Promise<void> {
+  private async ensureFontForClip(coreClip: AnyClip, trackCaptionConfig?: any): Promise<void> {
     const style = (coreClip as any).style;
-    const fontUrl = style?.fontUrl || (coreClip as any).fontUrl;
-    const fontFamily = style?.fontFamily || (coreClip as any).fontFamily;
+    // Clip style takes priority; fall back to track config style for lean caption clips
+    const fontUrl =
+      style?.fontUrl || trackCaptionConfig?.style?.fontUrl || (coreClip as any).fontUrl;
+    const fontFamily =
+      style?.fontFamily || trackCaptionConfig?.style?.fontFamily || (coreClip as any).fontFamily;
     if (!fontUrl || !fontFamily) return;
     try {
       await fontManager.addFont({ name: fontFamily, url: fontUrl });

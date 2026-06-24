@@ -174,34 +174,15 @@ export const loadClip = async (
   if (payload.type === "Caption") {
     const captionClip = baseClip as any;
     captionClip.mediaId = payload.mediaId ?? "";
-    captionClip.wordsPerLine = payload.wordsPerLine ?? "multiple";
-    captionClip.caption = payload.caption ?? {
-      words: [],
-      colors: {
-        appeared: "#ffffff",
-        active: "#ffffff",
-        activeFill: "#FF5700",
-        background: "",
-        keyword: "#ffffff",
-      },
-      preserveKeywordColor: true,
-      positioning: {
-        videoWidth: canvasSize.width,
-        videoHeight: canvasSize.height,
-      },
-    };
+    // wordsPerLine: prefer payload value; fallback resolved later by addClipHandler from track config
+    captionClip.wordsPerLine = payload.wordsPerLine ?? "";
+    // caption: use payload when present; otherwise provide only the words array so that
+    // addClipHandler can fill colors/positioning from track.config.captions
+    captionClip.caption = payload.caption ?? { words: [] };
+    // style: leave empty when not provided so addClipHandler can inherit from track.config.captions.
+    // Do NOT apply Inter/40 hardcoded defaults here — they would block the track-level style merge.
     if (!payload.style) {
-      captionClip.style = {
-        fontSize: 40,
-        fontFamily: "Inter",
-        fontWeight: "400",
-        fontStyle: "normal",
-        color: "#ffffff",
-        align: "center",
-        fontUrl: "",
-        wordWrapWidth: canvasSize.width * 0.8,
-        wordWrap: true,
-      };
+      captionClip.style = {};
     }
   }
 

@@ -9,8 +9,27 @@ import { Transition } from "./transition-clip";
 import { Placeholder } from "./placeholder-clip";
 import { ShapeClip } from "./shape-clip";
 
+export interface TrackCaptionConfig {
+  style?: Record<string, any>;
+  colors?: {
+    active?: {
+      color?: string;
+      background?: string;
+      border?: { color?: string; width?: number };
+    } | null;
+    future?: { color?: string; border?: { color?: string; width?: number } } | null;
+    keyword?: { color?: string; preserveAfterSpoken?: boolean } | null;
+  };
+  positioning?: { videoWidth?: number; videoHeight?: number; bottomOffset?: number };
+  wordsPerLine?: "single" | "multiple";
+}
+
+export interface ClipContext {
+  captionConfig?: TrackCaptionConfig;
+}
+
 export type ClipClass = {
-  fromObject(json: any): Promise<IClip>;
+  fromObject(json: any, context?: ClipContext): Promise<IClip>;
 };
 
 /**

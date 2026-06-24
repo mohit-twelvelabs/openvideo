@@ -235,6 +235,21 @@ export type AnyClip =
   | IEffectClip
   | IShapeClip;
 
+export interface ITrackCaptionConfig {
+  style?: ICaptionStyle;
+  colors?: ICaptionColors;
+  positioning?: {
+    videoWidth?: number;
+    videoHeight?: number;
+    bottomOffset?: number;
+  };
+  wordsPerLine?: "single" | "multiple";
+}
+
+export interface ITrackConfig {
+  captions?: ITrackCaptionConfig;
+}
+
 export interface ITrack {
   id: string;
   name: string;
@@ -242,6 +257,7 @@ export interface ITrack {
   clipIds: string[];
   accepts?: string[];
   static?: boolean;
+  config?: ITrackConfig;
 }
 
 export interface IProjectSettings {

@@ -1,4 +1,4 @@
-import { ClipRegistry, type IClip, type ITransitionInfo } from "./clips";
+import { ClipRegistry, type IClip, type ITransitionInfo, type ClipContext } from "./clips";
 import type { ColorAdjustment } from "./utils/color-adjustment";
 import type { ShapeType } from "@openvideo/core";
 
@@ -461,7 +461,7 @@ export function clipToJSON(clip: IClip, main: boolean = false): ClipJSON {
  * Deserialize JSON to a clip instance
  * Uses fromObject static method if available (fabric.js pattern), otherwise falls back to manual construction
  */
-export async function jsonToClip(json: ClipJSON): Promise<IClip> {
+export async function jsonToClip(json: ClipJSON, context?: ClipContext): Promise<IClip> {
   const normalizedJson = normalizeClipJSON(json);
   let clip: IClip;
 
@@ -469,7 +469,7 @@ export async function jsonToClip(json: ClipJSON): Promise<IClip> {
   const ClipClass = ClipRegistry.get(normalizedJson.type);
 
   if (ClipClass && typeof ClipClass.fromObject === "function") {
-    clip = await ClipClass.fromObject(normalizedJson);
+    clip = await ClipClass.fromObject(normalizedJson, context);
   } else {
     throw new Error(`Unsupported clip type or missing fromObject: ${normalizedJson.type}`);
   }

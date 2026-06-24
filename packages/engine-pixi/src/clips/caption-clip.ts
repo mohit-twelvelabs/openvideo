@@ -1,6 +1,7 @@
 import { type Application, Container, Graphics, SplitBitmapText } from "pixi.js";
 import { redistributeCaptionWords, type ICaptionWord } from "@openvideo/core";
 import type { IClip } from "./iclip";
+import type { ClipContext } from "./clip-registry";
 import type {
   CaptionJSON,
   TextStyleJSON,
@@ -653,11 +654,13 @@ export class Caption extends BaseTextClip<ICaptionEvents> implements IClip {
     } as CaptionJSON;
   }
 
-  static async fromObject(json: CaptionJSON): Promise<Caption> {
+  static async fromObject(json: CaptionJSON, context?: ClipContext): Promise<Caption> {
     if (json.type !== "Caption") throw new Error(`Expected Caption, got ${json.type}`);
 
+    const trackCaptionConfig = context?.captionConfig;
     const text = json.text || "";
-    const style = json.style || {};
+    // Merge track config style as base, clip-level style overrides on top
+    const style = { ...(trackCaptionConfig?.style ?? {}), ...(json.style ?? {}) };
     const captionOpts: ICaptionOpts = {};
 
     if (style.fontSize !== undefined) captionOpts.fontSize = style.fontSize;
@@ -694,15 +697,29 @@ export class Caption extends BaseTextClip<ICaptionEvents> implements IClip {
     }
 
     if (json.caption) {
-      captionOpts.caption = json.caption as ICaptionOpts["caption"];
+      // Merge track config as fallback for colors and positioning
+      const resolvedCaption = { ...json.caption } as ICaptionOpts["caption"];
+      if (!resolvedCaption!.colors && trackCaptionConfig?.colors) {
+        resolvedCaption!.colors = trackCaptionConfig.colors;
+      }
+      if (!resolvedCaption!.positioning && trackCaptionConfig?.positioning) {
+        resolvedCaption!.positioning = trackCaptionConfig.positioning;
+      }
+      captionOpts.caption = resolvedCaption;
       if (json.caption.wordAnimation) captionOpts.wordAnimation = json.caption.wordAnimation;
+    } else if (trackCaptionConfig) {
+      // No caption object on clip at all — build one from track config
+      captionOpts.caption = {
+        colors: trackCaptionConfig.colors,
+        positioning: trackCaptionConfig.positioning,
+      };
     }
 
     captionOpts.initialLayoutApplied = true;
 
     const clip = new Caption(text, captionOpts);
     BaseClip.deserializeBaseProperties(clip, json);
-    clip.wordsPerLine = json.wordsPerLine ?? "multiple";
+    clip.wordsPerLine = json.wordsPerLine ?? trackCaptionConfig?.wordsPerLine ?? "multiple";
     if (json.effects) clip.effects = json.effects;
     await clip.ready;
     return clip;

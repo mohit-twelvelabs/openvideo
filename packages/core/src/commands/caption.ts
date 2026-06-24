@@ -64,6 +64,32 @@ export const setCaptionStyleHandler: CommandHandler<{
     if (patch) patches.push(patch);
   }
 
+  // Also update track.config.captions.style so future clip additions inherit the new style
+  const affectedTrackIds = new Set<number>();
+  for (const id of ids) {
+    const trackIndex = state.tracks.findIndex((t) => t.clipIds.includes(id));
+    if (trackIndex !== -1) affectedTrackIds.add(trackIndex);
+  }
+  if (affectedTrackIds.size > 0) {
+    const nextTracks = [...state.tracks];
+    for (const idx of affectedTrackIds) {
+      const track = nextTracks[idx];
+      if (track?.config?.captions) {
+        nextTracks[idx] = {
+          ...track,
+          config: {
+            ...track.config,
+            captions: {
+              ...track.config.captions,
+              style: normalizeClipStyle(merge(track.config.captions.style ?? {}, style), "Caption"),
+            },
+          },
+        };
+      }
+    }
+    patches.push({ op: "update", path: "/tracks", value: nextTracks, oldValue: state.tracks });
+  }
+
   return patches;
 };
 
@@ -93,6 +119,32 @@ export const setCaptionColorsHandler: CommandHandler<{
       },
     }));
     if (patch) patches.push(patch);
+  }
+
+  // Also update track.config.captions.colors so future clip additions inherit the new colors
+  const affectedTrackIds = new Set<number>();
+  for (const id of ids) {
+    const trackIndex = state.tracks.findIndex((t) => t.clipIds.includes(id));
+    if (trackIndex !== -1) affectedTrackIds.add(trackIndex);
+  }
+  if (affectedTrackIds.size > 0) {
+    const nextTracks = [...state.tracks];
+    for (const idx of affectedTrackIds) {
+      const track = nextTracks[idx];
+      if (track?.config?.captions) {
+        nextTracks[idx] = {
+          ...track,
+          config: {
+            ...track.config,
+            captions: {
+              ...track.config.captions,
+              colors: merge(track.config.captions.colors ?? {}, colors),
+            },
+          },
+        };
+      }
+    }
+    patches.push({ op: "update", path: "/tracks", value: nextTracks, oldValue: state.tracks });
   }
 
   return patches;
