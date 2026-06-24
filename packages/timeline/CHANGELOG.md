@@ -1,5 +1,10 @@
 # @openvideo/timeline
+## 1.2.0
 
+### Patch Changes
+
+- Updated dependencies
+  - @openvideo/core@1.2.0
 ## 1.1.5
 
 ### Patch Changes
@@ -7,6 +12,7 @@
 - internal updates
 - Updated dependencies
   - @openvideo/core@1.1.5
+
 
 ## 1.1.4
 
