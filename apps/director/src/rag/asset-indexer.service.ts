@@ -5,6 +5,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { VectorStoreService } from "./vector-store.service";
 import { IndexingStatusService } from "./indexing-status.service";
+import { PegasusAnalyzerService } from "./pegasus-analyzer.service";
 import { GoogleGenAI } from "@google/genai";
 import { Document } from "@langchain/core/documents";
 import * as fs from "fs";
@@ -32,6 +33,7 @@ export class AssetIndexerService {
     private vectorStore: VectorStoreService,
     private configService: ConfigService,
     private indexingStatus: IndexingStatusService,
+    private pegasusAnalyzer: PegasusAnalyzerService,
   ) {
     const apiKey = this.configService.getOrThrow<string>("GOOGLE_API_KEY");
     this.ai = new GoogleGenAI({ apiKey });
@@ -423,6 +425,29 @@ export class AssetIndexerService {
     this.logger.log(
       `Processing scene ${sceneIndex + 1}/${totalScenes}: ${scene.startTime.toFixed(1)}s - ${scene.endTime.toFixed(1)}s`,
     );
+
+    // Opt-in: analyze the footage natively with TwelveLabs Pegasus instead of
+    // sampling keyframes. Pegasus reads the actual video (motion + on-screen
+    // text), so no local frame extraction is needed. Falls through to the
+    // default Gemini keyframe path on any error or when not enabled.
+    if (this.pegasusAnalyzer.isEnabled()) {
+      try {
+        const analysis = await this.pegasusAnalyzer.analyzeScene(
+          asset.src,
+          scene.startTime,
+          scene.endTime,
+        );
+        return {
+          startMs: Math.round(scene.startTime * 1000),
+          endMs: Math.round(scene.endTime * 1000),
+          ...analysis,
+        };
+      } catch (err) {
+        this.logger.warn(
+          `Pegasus analysis failed for scene ${sceneIndex + 1}, falling back to Gemini: ${err.message}`,
+        );
+      }
+    }
 
     // Extract 3 keyframes from scene (start, middle, end)
     const frames = await extractKeyframeBatch(videoPath, scene.startTime, scene.endTime, frameDir, {

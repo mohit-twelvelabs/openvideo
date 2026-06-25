@@ -313,6 +313,14 @@ TRIGGER_SECRET_KEY="tr_dev_xxx"
 GOOGLE_API_KEY="xxx"
 ELEVENLABS_API_KEY="xxx"
 
+# Optional: TwelveLabs Pegasus footage analysis (opt-in visual analyzer).
+# When VISUAL_ANALYZER=twelvelabs and a key is present, the video indexer
+# describes each scene with Pegasus (native video understanding) instead of
+# the default Gemini keyframe sampling. Free tier: https://twelvelabs.io
+# TWELVELABS_API_KEY="tlk_xxx"
+# VISUAL_ANALYZER="twelvelabs"          # default: gemini
+# TWELVELABS_PEGASUS_MODEL="pegasus1.5" # or pegasus1.2
+
 # Cloudflare R2 Storage (shared)
 R2_ACCOUNT_ID="xxx"
 R2_ACCESS_KEY_ID="xxx"
