@@ -8,7 +8,6 @@ import { AssetIndexerService } from "./asset-indexer.service";
 import { TranscriberService } from "./transcript/transcriber.service";
 import { ChunkerService } from "./transcript/chunker.service";
 import { IndexingStatusService } from "./indexing-status.service";
-import { PegasusAnalyzerService } from "./pegasus-analyzer.service";
 
 @Module({
   imports: [BullModule.registerQueue({ name: "transcribe-clip" })],
@@ -21,7 +20,6 @@ import { PegasusAnalyzerService } from "./pegasus-analyzer.service";
     TranscriberService,
     ChunkerService,
     IndexingStatusService,
-    PegasusAnalyzerService,
   ],
   exports: [
     VectorStoreService,

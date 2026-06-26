@@ -24,6 +24,7 @@ from ..services.downloader import HttpVideoDownloader
 from ..services.scene_detector import FFmpegSceneDetector
 from ..services.transcriber import DeepgramTranscriber
 from ..services.vision_analyzer import GeminiVisionAnalyzer
+from ..services.twelvelabs_analyzer import TwelveLabsVisionAnalyzer
 from ..services.vector_store import PGVectorStore
 from ..services.progress_tracker import DatabaseProgressTracker
 from ..services.database import PostgreSQLClient
@@ -51,11 +52,26 @@ class VideoIndexer:
         self.downloader = downloader or HttpVideoDownloader()
         self.scene_detector = scene_detector or FFmpegSceneDetector()
         self.transcriber = transcriber or DeepgramTranscriber()
-        self.vision_analyzer = vision_analyzer or GeminiVisionAnalyzer()
+        self.vision_analyzer = vision_analyzer or self._default_vision_analyzer()
         self.vector_store = vector_store or PGVectorStore()
         self.progress_tracker = progress_tracker or DatabaseProgressTracker()
         self.database = database or PostgreSQLClient()
-    
+
+    def _default_vision_analyzer(self) -> VisionAnalyzer:
+        """Pick the visual analyzer backend. Opt-in to TwelveLabs Pegasus when
+        VISUAL_ANALYZER=twelvelabs and a key is present; otherwise default Gemini.
+
+        Falls back to Gemini if Pegasus init fails (e.g. missing key) so a
+        misconfiguration never breaks indexing.
+        """
+        if os.getenv("VISUAL_ANALYZER", "gemini").lower() == "twelvelabs" and os.getenv("TWELVELABS_API_KEY"):
+            try:
+                logger.info("Using TwelveLabs Pegasus visual analyzer (opt-in)")
+                return TwelveLabsVisionAnalyzer()
+            except Exception as e:
+                logger.warning(f"TwelveLabs analyzer unavailable, falling back to Gemini: {e}")
+        return GeminiVisionAnalyzer()
+
     async def index_asset(self, asset_id: str) -> None:
         """Main entry point for indexing an asset."""
         logger.info(f"Starting indexing for asset: {asset_id}")
@@ -1038,16 +1054,29 @@ Return a JSON object:
                 else:
                     frame_positions.append(start_sec + chunk_duration * (i / (num_frames - 1)))
         
-        frames = self._extract_frames_at_positions(video_path, frame_positions)
-        
-        if not frames:
-            return None
-        
-        # Analyze frames with Gemini
         context = f"""Video segment from {start_sec:.1f}s to {end_sec:.1f}s.
 Transcript: "{chunk['text']}""" if chunk['text'] else f"Video segment from {start_sec:.1f}s to {end_sec:.1f}s."
-        
-        analysis = await self.vision_analyzer.analyze_scene_frames(frames, context)
+
+        # Prefer native footage analysis (TwelveLabs Pegasus) over keyframe
+        # sampling when the analyzer supports it and we have a source URL.
+        # Falls back to the keyframe path on any error.
+        analysis = None
+        if hasattr(self.vision_analyzer, "analyze_scene_url") and asset.src:
+            try:
+                analysis = await self.vision_analyzer.analyze_scene_url(
+                    asset.src, start_sec, end_sec, context
+                )
+            except Exception as e:
+                logger.warning(
+                    f"Pegasus scene analysis failed for {start_sec:.1f}s-{end_sec:.1f}s, "
+                    f"falling back to keyframe analysis: {e}"
+                )
+
+        if analysis is None:
+            frames = self._extract_frames_at_positions(video_path, frame_positions)
+            if not frames:
+                return None
+            analysis = await self.vision_analyzer.analyze_scene_frames(frames, context)
         
         visual_desc = analysis.get("description", "")
         objects = ", ".join(analysis.get("objects", []))

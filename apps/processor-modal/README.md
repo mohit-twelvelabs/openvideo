@@ -30,6 +30,7 @@ src/
 │   ├── scene_detector.py  # FFmpeg scene detection
 │   ├── transcriber.py     # Deepgram audio transcription
 │   ├── vision_analyzer.py # Gemini AI vision analysis
+│   ├── twelvelabs_analyzer.py # TwelveLabs Pegasus footage analysis (opt-in)
 │   ├── vector_store.py    # PostgreSQL vector storage
 │   ├── progress_tracker.py # Database progress tracking
 │   └── database.py        # Database client
@@ -277,6 +278,12 @@ ffmpeg -i input.mp4 -c:v libx264 -preset fast -crf 23 -profile:v high \
 - `R2_ACCESS_KEY_ID`: R2 access key
 - `R2_SECRET_ACCESS_KEY`: R2 secret key
 - `R2_BUCKET_NAME`: R2 bucket name (default: openvideo)
+
+Optional (TwelveLabs Pegasus footage analysis, opt-in):
+
+- `VISUAL_ANALYZER`: set to `twelvelabs` to use Pegasus instead of Gemini (default: `gemini`)
+- `TWELVELABS_API_KEY`: TwelveLabs API key (free tier at https://twelvelabs.io)
+- `TWELVELABS_PEGASUS_MODEL`: `pegasus1.5` (default) or `pegasus1.2`
 
 ## SOLID Principles Implementation
 
